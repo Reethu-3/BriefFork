@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BriefFork | Project Intelligence Workspace</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  darkMode: "class",
+  theme: { extend: {
+    colors: {
+      primary:"#38BDF8", "primary-container":"#2563EB", secondary:"#818CF8",
+      "purple-accent":"#7C3AED", background:"#03061A", surface:"#03061A",
+      "surface-low":"#080E20", "surface-container":"#0D162E",
+      "surface-high":"#132042", "surface-highest":"#1A2B56",
+      "outline-variant":"#1B2848", confirmed:"#34D399",
+      unclear:"#FBBF24", missing:"#F87171"
+    },
+    fontFamily: {
+      display:['"Plus Jakarta Sans"','sans-serif'],
+      body:['"Inter"','sans-serif'],
+      mono:['"JetBrains Mono"','monospace']
+    }
+  }}
+};
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark}
+*{scroll-behavior:smooth;box-sizing:border-box}
+html,body{overflow-x:hidden;max-width:100%}
+body{background:#01030C;color:#F1F5F9;font-family:Inter,sans-serif;min-height:100vh}
+.glass{background:rgba(4,10,24,.72);border:1px solid rgba(60,110,200,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 18px 60px rgba(0,0,0,.4);backdrop-filter:blur(16px)}
+.btn-primary{background:linear-gradient(100deg,#2563EB,#3B82F6 62%,#4F7DF3);box-shadow:0 0 28px rgba(56,189,248,.28)}
+.btn-primary:hover{filter:brightness(1.12);transform:translateY(-1px)}
+.btn-primary:disabled{opacity:.55;cursor:not-allowed;transform:none}
+.nav-link{position:relative;padding:8px 14px;border-radius:999px;background:transparent;color:#94A3B8;font-size:13px;font-weight:600}
+.nav-link:hover{color:#E2E8F0;background:rgba(15,23,42,.55)}
+.nav-link.active{color:#F8FAFC;background:rgba(15,28,58,.95)}
+.nav-link.active::after{content:"";position:absolute;left:22%;right:22%;bottom:-2px;height:2px;border-radius:2px;background:linear-gradient(90deg,#38BDF8,#3B82F6)}
+.section-kicker{font:500 11px "JetBrains Mono",monospace;letter-spacing:.09em;text-transform:uppercase;color:#38BDF8}
+.pill{display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:5px 10px;font:500 11px "JetBrains Mono",monospace}
+.pill-confirmed{background:rgba(6,78,59,.55);color:#A7F3D0;border:1px solid rgba(52,211,153,.25)}
+.pill-unclear{background:rgba(69,26,3,.55);color:#FDE68A;border:1px solid rgba(251,191,36,.25)}
+.pill-missing{background:rgba(69,10,10,.55);color:#FECACA;border:1px solid rgba(248,113,113,.25)}
+.input-dark{width:100%;background:transparent;border:0;color:#F1F5F9;padding:12px 14px;outline:none}
+.input-dark::placeholder{color:#64748B}
+.req-row{border:1px solid #1b2848;background:rgba(2,5,13,.52);border-radius:10px;padding:13px;transition:border-color .15s,box-shadow .15s}
+.req-row:hover,.req-row.active-claim{border-color:rgba(56,189,248,.5);box-shadow:0 0 0 1px rgba(56,189,248,.18)}
+.brief-field.delta-new{border-color:rgba(52,211,153,.55);box-shadow:0 0 22px rgba(16,185,129,.16)}
+.delta-tag{display:inline-flex;align-items:center;border-radius:6px;padding:2px 7px;font:700 9px/1 "JetBrains Mono",monospace;letter-spacing:.08em;background:rgba(6,78,59,.7);color:#A7F3D0;border:1px solid rgba(52,211,153,.35)}
+.filter-btn .count{margin-left:6px;opacity:.75;font-family:"JetBrains Mono",monospace;font-size:10px}
+.question-card{border:1px solid rgba(99,130,220,.16);background:rgba(8,14,32,.55);border-radius:14px;padding:16px 18px}
+.option-chip{border:1px solid rgba(120,150,255,.22);background:rgba(12,20,52,.7);border-radius:999px;padding:6px 12px;font-size:12px;color:#CBD5E1}
+.option-chip:hover{border-color:#818CF8;color:#fff;background:rgba(30,41,90,.9)}
+.prio-high{background:rgba(127,29,29,.72);color:#FECACA;border:1px solid rgba(248,113,113,.35);font:700 10px/1 Inter,sans-serif;letter-spacing:.08em;padding:4px 8px;border-radius:6px}
+.prio-med{background:rgba(120,53,15,.72);color:#FDE68A;border:1px solid rgba(251,191,36,.35);font:700 10px/1 Inter,sans-serif;letter-spacing:.08em;padding:4px 8px;border-radius:6px}
+.prio-low{background:rgba(30,58,138,.55);color:#BFDBFE;border:1px solid rgba(96,165,250,.3);font:700 10px/1 Inter,sans-serif;letter-spacing:.08em;padding:4px 8px;border-radius:6px}
+.reply-box{border:1px solid rgba(56,189,248,.4);border-radius:14px;background:rgba(2,5,20,.55);padding:14px 16px}
+.reply-box textarea{width:100%;background:transparent;border:0;color:#F1F5F9;outline:none;resize:vertical;min-height:110px;font-size:14px;line-height:1.6}
+.answer-box{width:100%;margin-top:12px;background:rgba(2,5,20,.7);border:1px solid rgba(99,130,220,.28);border-radius:12px;color:#F1F5F9;padding:10px 12px;outline:none;resize:vertical;min-height:64px;font-size:13px;line-height:1.55}
+.answer-box:focus{border-color:#818CF8;box-shadow:0 0 0 2px rgba(129,140,248,.15)}
+.answer-box::placeholder{color:#64748B}
+.change-row{border:1px solid rgba(99,130,220,.14);border-radius:12px;padding:16px 18px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:flex-start}
+.brief-field{border:1px solid #263657;border-radius:10px;background:rgba(2,5,13,.55);padding:13px;margin-bottom:10px}
+.brief-field [contenteditable=true]{outline:none;min-height:24px}
+.brief-field [contenteditable=true]:focus{box-shadow:0 1px 0 #38BDF8}
+.progress-track{height:6px;background:#1A2B56;border-radius:999px;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,#38BDF8,#818CF8);border-radius:999px;transition:width .25s}
+.toast{position:fixed;bottom:16px;left:12px;right:12px;z-index:100;max-width:420px;margin-left:auto;background:#132042;border:1px solid #38BDF8;color:#E0F2FE;padding:12px 16px;border-radius:10px;box-shadow:0 10px 35px #0008}
+@media(min-width:640px){.toast{left:auto;right:22px;bottom:22px}}
+.hidden-section{display:none!important}
+.composer{background:rgba(10,16,42,.72);border:1px solid rgba(96,140,255,.28);box-shadow:0 0 0 1px rgba(59,130,246,.08),0 24px 80px rgba(15,23,80,.35);backdrop-filter:blur(16px)}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.example-chip{border:1px solid rgba(120,150,255,.22);background:rgba(12,20,52,.7);color:#CBD5E1}
+.example-chip:hover{border-color:rgba(147,197,253,.5);background:rgba(30,41,90,.85);color:#fff}
+#evidence-text mark,.ev-hl{
+  background:rgba(96,165,250,.32);
+  color:#F8FAFC;
+  border-radius:5px;
+  padding:1px 5px;
+  box-decoration-break:clone;
+  -webkit-box-decoration-break:clone;
+}
+.ev-confirmed{background:rgba(52,211,153,.28);color:#ECFDF5}
+.ev-unclear{background:rgba(251,191,36,.28);color:#FEF3C7}
+.ev-missing{background:rgba(248,113,113,.28);color:#FEF2F2}
+.ev-hl:hover,.ev-hl.ring-2{outline:2px solid rgba(56,189,248,.7);outline-offset:1px}
+.ev-reply-mark{display:inline-block;margin:8px 0;padding:2px 8px;border-radius:6px;background:rgba(129,140,248,.2);color:#C7D2FE;font:600 10px/1.4 "JetBrains Mono",monospace;letter-spacing:.06em}
+
+.cosmic-bg{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:
+  radial-gradient(ellipse 70% 58% at 88% -4%, rgba(29,78,216,.32), transparent 56%),
+  radial-gradient(ellipse 48% 42% at 96% 16%, rgba(14,116,180,.16), transparent 52%),
+  radial-gradient(ellipse 40% 32% at 72% 4%, rgba(30,64,175,.18), transparent 50%),
+  radial-gradient(ellipse 42% 36% at 0% 100%, rgba(8,20,50,.4), transparent 58%),
+  linear-gradient(180deg,#010209 0%,#040814 48%,#01030C 100%)}
+.cosmic-ribbons{position:absolute;right:-10%;top:-14%;width:92%;height:92%;opacity:1}
+.orb{position:absolute;border-radius:999px;filter:blur(72px)}
+.orb-a{width:480px;height:340px;right:4%;top:-70px;background:#2563EB;opacity:.5}
+.orb-b{width:300px;height:240px;right:-20px;top:80px;background:#38BDF8;opacity:.22}
+.orb-c{width:240px;height:200px;right:20%;top:20px;background:#60A5FA;opacity:.18}
+.back-btn{width:36px;height:36px;border-radius:10px;border:1px solid rgba(96,165,250,.28);background:rgba(8,16,40,.7);color:#93C5FD;display:inline-flex;align-items:center;justify-content:center}
+.back-btn:hover{border-color:#38BDF8;color:#fff}
+
+#workbench,#analysis,#questions,#brief{scroll-margin-top:88px}
+#analysis,#questions,#brief{min-height:calc(100vh - 120px);padding-bottom:56px}
+.scroll-cue{display:flex;flex-direction:column;align-items:center;gap:6px;padding-top:28px;color:#64748B;font-size:12px}
+.scroll-cue span{animation:cue 1.6s ease-in-out infinite}
+@keyframes cue{0%,100%{transform:translateY(0);opacity:.45}50%{transform:translateY(6px);opacity:1}}
+@media(max-width:700px){
+  .nav-link{padding:7px 10px;font-size:11px;white-space:nowrap}
+  .mobile-stack{flex-direction:column;align-items:stretch}
+  .hero-title{font-size:32px!important;line-height:1.12!important}
+  #ai-status-pill #status-text{display:none}
+  #key-decision-meter{grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+@media print{
+  .cosmic-bg,header,.scroll-cue,#workbench,#error-box,.btn-primary,#triage-filters,#copy-brief-btn,#download-brief-btn,#print-brief-btn,#save-snapshot-btn,#copy-questions-btn,#copy-client-message-btn,#goto-questions-btn,#show-all-btn,#reply-loop,#toast{display:none!important}
+  #analysis,#questions,#brief{display:block!important;min-height:auto;padding:12px 0}
+  body{background:#fff!important;color:#111!important}
+  .glass,.req-row,.brief-field,.question-card{background:#fff!important;border-color:#ccc!important;box-shadow:none!important;color:#111!important}
+}
+</style>
+</head>
+<body class="antialiased">
+<div class="cosmic-bg" aria-hidden="true">
+  <div class="orb orb-a"></div>
+  <div class="orb orb-b"></div>
+  <div class="orb orb-c"></div>
+  <svg class="cosmic-ribbons" viewBox="0 0 900 700" fill="none" preserveAspectRatio="xMaxYMin slice">
+    <defs>
+      <linearGradient id="rib1" x1="80" y1="40" x2="900" y2="280" gradientUnits="userSpaceOnUse">
+        <stop stop-color="#38BDF8" stop-opacity="0"/><stop offset=".35" stop-color="#38BDF8"/><stop offset=".7" stop-color="#818CF8"/><stop offset="1" stop-color="#22D3EE" stop-opacity=".2"/>
+      </linearGradient>
+      <filter id="glow"><feGaussianBlur stdDeviation="5"/></filter>
+    </defs>
+    <path filter="url(#glow)" d="M80 160C240 40 360 210 520 140C680 70 780 40 980 160" stroke="url(#rib1)" stroke-width="16" opacity=".5"/>
+    <path d="M120 90C250 30 370 180 520 130C690 70 790 20 980 120" stroke="url(#rib1)" stroke-width="2" opacity=".85"/>
+    <path d="M140 70C290 190 430 40 600 170C760 290 840 90 1020 220" stroke="#60A5FA" stroke-width="1.6" opacity=".45"/>
+  </svg>
+</div>
+
+<header class="sticky top-0 z-40 border-b border-white/5 bg-[#01030C]/88 backdrop-blur-xl">
+  <div class="max-w-7xl mx-auto px-4 sm:px-5 lg:px-8 h-16 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 sm:gap-3">
+    <div class="flex items-center gap-2.5 shrink-0">
+      <button id="back-btn" class="back-btn hidden" type="button" aria-label="Back to workbench">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M15 6L9 12L15 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <a href="#workbench" class="flex items-center gap-2.5" data-view="workbench" id="logo-home">
+        <span class="w-9 h-9 rounded-lg bg-gradient-to-br from-sky-500 to-blue-700 flex items-center justify-center shadow-lg">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M6 4V11C6 12.6569 7.34315 14 9 14H15C16.6569 14 18 12.6569 18 11V4" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M12 14V20" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>
+            <circle cx="6" cy="4" r="1.75" fill="#93C5FD"/><circle cx="18" cy="4" r="1.75" fill="#93C5FD"/><circle cx="12" cy="20" r="1.75" fill="#34D399"/>
+          </svg>
+        </span>
+        <span class="font-display text-lg font-bold tracking-tight">BriefFork</span>
+      </a>
+    </div>
+    <nav class="justify-self-center flex items-center gap-0.5 sm:gap-1 rounded-full border border-white/10 bg-black/40 p-1 overflow-x-auto max-w-full min-w-0">
+      <a class="nav-link active" href="#workbench" data-view="workbench">Workbench</a>
+      <a class="nav-link" href="#analysis" data-view="analysis">Analysis</a>
+      <a class="nav-link" href="#questions" data-view="questions">Questions</a>
+      <a class="nav-link" href="#brief" data-view="brief">Brief Output</a>
+    </nav>
+    <div id="ai-status-pill" class="pill border border-sky-500/25 bg-[#0D162E] text-sky-300 shrink-0"><span id="status-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span><span id="status-text">AI Engine · Ready</span></div>
+  </div>
+</header>
+
+<main class="relative z-10 max-w-7xl mx-auto px-5 lg:px-8 py-10 space-y-8">
+  <section id="workbench" class="pt-8 pb-10">
+    <div class="max-w-3xl">
+      <div class="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] text-sky-200 mb-6">
+        <span class="text-sky-300">✦</span> AI Scope Intelligence +
+      </div>
+      <h1 class="font-display hero-title text-[52px] leading-[1.08] font-bold tracking-[-1.8px]">Turn vague ideas<br>into <span class="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 to-blue-400">crystal-clear briefs.</span></h1>
+      <p class="text-slate-400 mt-5 max-w-xl text-[15px] leading-7">Paste one client request. Confirmed means the client wrote it. Everything else stays To be confirmed — never guessed.</p>
+    </div>
+
+    <div class="composer rounded-2xl mt-10 p-3 md:p-4">
+      <input id="request-file-input" class="sr-only" type="file" accept=".txt,.md,.csv,.json,text/plain,text/markdown,text/csv,application/json">
+      <div class="flex flex-col sm:flex-row items-stretch gap-3">
+        <div class="flex items-start gap-3 min-w-0 flex-1">
+          <button id="request-file-btn" class="flex w-11 h-11 mt-1 rounded-xl bg-white/5 border border-white/10 items-center justify-center text-sky-300 shrink-0 cursor-pointer hover:border-sky-400/50 hover:text-white" type="button" aria-label="Upload a .txt, .md, .csv, or .json request" title="Upload .txt / .md / .csv / .json">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.7"/><path d="M14 3v5h5" stroke="currentColor" stroke-width="1.7"/></svg>
+          </button>
+          <textarea id="client-request-input" maxlength="8000" rows="3" class="input-dark resize-none text-sm leading-6 min-h-[72px] min-w-0 flex-1" placeholder="Paste the client's project request"></textarea>
+        </div>
+        <div class="flex flex-row sm:flex-col items-center sm:items-end justify-between gap-2 py-1 shrink-0">
+          <span id="char-count" class="text-[11px] text-slate-500 font-mono whitespace-nowrap">0 / 8000</span>
+          <button id="analyse-btn" class="btn-primary rounded-xl px-4 py-2.5 text-sm font-semibold text-white transition whitespace-nowrap" type="button"><span id="analyse-btn-label">Analyse Request →</span></button>
+        </div>
+      </div>
+      <p id="analyse-wait" class="hidden text-xs text-sky-200 mt-2 px-1"></p>
+      <div class="flex flex-wrap items-center gap-2 mt-4 pt-3 border-t border-white/10">
+        <p class="text-xs text-slate-500 mr-1">Try an example:</p>
+        <button class="sample-chip-btn example-chip text-xs rounded-full px-3 py-1.5" data-sample="Build a modern website quickly.">6-word request</button>
+        <button class="sample-chip-btn example-chip text-xs rounded-full px-3 py-1.5" data-sample="We need a modern marketing website for our design studio. It should show our portfolio, a services page, and a contact form. We want it to look premium and work well on phones. Timeline is about six weeks. We have not decided on a CMS yet.">Modern website</button>
+        <button class="sample-chip-btn example-chip text-xs rounded-full px-3 py-1.5" data-sample="Build a restaurant booking website where guests can reserve a table, see the menu, and get confirmation by email. It should work on mobile. We want it ready in about two months. We have not decided whether to take deposits or handle waitlists yet.">Restaurant booking</button>
+        <button class="sample-chip-btn example-chip text-xs rounded-full px-3 py-1.5" data-sample="We want an e-commerce store for handmade jewellery with product pages, cart, checkout and order tracking. Customers should be able to pay online. We need a first version next quarter. We have not confirmed which payment providers or shipping partners to use.">E-commerce store</button>
+        <button class="sample-chip-btn example-chip text-xs rounded-full px-3 py-1.5" data-sample="Build an Uber-like app for local courier deliveries. Riders and customers need separate accounts, live tracking, and in-app payments. We are aiming for an MVP in 12 weeks. We have not decided on the map provider or how driver payouts will work.">Uber-like app</button>
+        <button class="sample-chip-btn example-chip text-xs rounded-full px-3 py-1.5" data-sample="We need a website for our bakery where customers can view products and place orders. It should work on mobile. We want it ready in about two months. We have not decided payment methods or delivery options yet.">Bakery website</button>
+      </div>
+      <p class="text-[11px] text-slate-500 mt-3 px-1">Do not paste passwords, personal IDs or private client data. Messages are sent only to generate this draft and are not stored.</p>
+    </div>
+  </section>
+
+  <div id="error-box" class="hidden rounded-xl border border-red-500/30 bg-red-950/30 p-4 text-sm text-red-200" role="alert"></div>
+
+  <section id="analysis" class="hidden-section space-y-4">
+    <div class="flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <div class="section-kicker">02 · Requirement analysis</div>
+        <h2 class="font-display text-2xl font-semibold mt-1">What did the client actually specify?</h2>
+        <p id="analysis-summary" class="text-sm text-slate-400 mt-2 max-w-3xl"></p>
+      </div>
+      <div class="flex flex-wrap gap-3">
+        <button id="show-all-btn" class="text-xs text-sky-300 hover:text-white">Show all requirements</button>
+        <button id="goto-questions-btn" class="btn-primary rounded-xl px-4 py-2 text-xs font-semibold text-white" type="button">Ask the client →</button>
+      </div>
+    </div>
+    <div class="grid md:grid-cols-3 gap-3" id="telemetry-strip">
+      <div class="glass rounded-2xl p-4">
+        <div class="flex items-center justify-between mb-2"><span class="section-kicker">Brief readiness</span><span id="readiness-label" class="text-[11px] text-slate-400">Not analysed yet</span></div>
+        <div class="flex items-end justify-between gap-2"><span class="text-3xl font-display font-bold leading-none" id="readiness-value">—</span><span id="readiness-delta" class="hidden text-[11px] font-mono text-emerald-300"></span></div>
+        <div class="progress-track mt-3"><div id="readiness-bar" class="progress-fill" style="width:0%"></div></div>
+        <p id="key-decisions" class="text-[11px] text-slate-500 mt-2">Key decisions: not analysed yet</p>
+      </div>
+      <div class="glass rounded-2xl p-4">
+        <span class="section-kicker">Deterministic grounding</span>
+        <p id="grounding-quotes" class="text-2xl font-display font-bold mt-2">0</p>
+        <p class="text-[11px] text-slate-500">verified quotes in the source</p>
+        <p id="verifier-banner" class="text-[11px] text-sky-200 mt-2">Python verifies every citation. Confirmed is only allowed if the exact words appear in the request.</p>
+        <p id="downgrade-note" class="text-[11px] text-amber-200 mt-1 hidden"></p>
+        <p id="vague-count-line" class="text-[11px] text-slate-400 mt-1"></p>
+      </div>
+      <div class="glass rounded-2xl p-4">
+        <span class="section-kicker">Kickoff gate</span>
+        <div id="kickoff-gate-analysis" class="mt-2 rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-xs text-slate-300">Kickoff gate: not analysed yet</div>
+        <div id="key-decision-meter" class="grid grid-cols-5 gap-1 mt-3"></div>
+        <div id="readiness-breakdown" class="mt-2 text-[11px] text-slate-400 leading-5 hidden"></div>
+      </div>
+    </div>
+    <div id="risk-alerts" class="hidden space-y-2"></div>
+    <div class="flex flex-wrap items-center gap-2" id="triage-filters">
+      <button data-triage-filter="all" class="filter-btn rounded-full bg-[#132042] text-white px-4 py-2 text-xs" title="Every extracted requirement">All <span class="count" data-count="all">0</span></button>
+      <button data-triage-filter="confirmed" class="filter-btn rounded-full border border-[#263657] text-slate-300 px-4 py-2 text-xs" title="The client said it clearly; the quote is shown">Confirmed <span class="count" data-count="confirmed">0</span></button>
+      <button data-triage-filter="unclear" class="filter-btn rounded-full border border-[#263657] text-slate-300 px-4 py-2 text-xs" title="Vague wording — ask what they mean">Unclear <span class="count" data-count="unclear">0</span></button>
+      <button data-triage-filter="missing" class="filter-btn rounded-full border border-[#263657] text-slate-300 px-4 py-2 text-xs" title="The request does not settle this; it stays To be confirmed">Missing <span class="count" data-count="missing">0</span></button>
+    </div>
+    <div class="grid lg:grid-cols-2 gap-5">
+      <div class="glass rounded-2xl p-5"><div class="flex justify-between items-center mb-4"><h3 class="font-semibold">Requirement signals</h3><span class="text-xs text-slate-500">Click a card to jump to the quote</span></div><div id="vague-terms-box" class="hidden mb-4"></div><div id="claims-list" class="space-y-2"></div></div>
+      <div class="glass rounded-2xl p-5 lg:sticky lg:top-24 self-start"><h3 class="font-semibold mb-2">Source evidence</h3><p class="text-xs text-slate-500 mb-3">Highlights show the exact text supporting a claim. Missing requirements have no source quote.</p><div id="evidence-text" class="text-sm leading-7 text-slate-200 whitespace-pre-wrap rounded-xl bg-[#02050D]/80 border border-[#1b2848] p-4 max-h-[520px] overflow-auto"></div></div>
+    </div>
+    <div class="scroll-cue"><span>↓</span>Scroll for Q&amp;A</div>
+  </section>
+
+  <section id="questions" class="hidden-section">
+    <div class="grid lg:grid-cols-12 gap-5 items-start">
+    <div class="lg:col-span-7 glass rounded-2xl p-5 md:p-6">
+      <div class="flex flex-wrap items-start justify-between gap-3 mb-5">
+        <div>
+          <h2 class="font-display text-lg font-semibold">Questions for the client</h2>
+          <p class="text-sm text-slate-400 mt-1">Choose an option to add it to the client reply, or write a custom answer below.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button id="copy-questions-btn" class="rounded-lg border border-[#263657] bg-[#132042] px-3 py-2 text-xs text-slate-200" type="button">Copy questions</button>
+          <button id="copy-client-message-btn" class="rounded-lg border border-[#263657] bg-[#132042] px-3 py-2 text-xs text-slate-200" type="button">Copy client message</button>
+        </div>
+      </div>
+      <div id="qa-list" class="space-y-3"></div>
+      <p id="qa-progress-hint" class="text-xs text-slate-500 mt-4">Answer at least one question to unlock the client reply loop.</p>
+    </div>
+
+    <div class="lg:col-span-5 lg:sticky lg:top-24 space-y-5 self-start">
+    <div id="reply-loop" class="glass rounded-2xl p-5 md:p-6 hidden-section">
+      <div class="flex items-start gap-3 mb-3">
+        <span class="w-8 h-8 rounded-lg bg-violet-600/20 border border-violet-400/20 flex items-center justify-center text-violet-300 shrink-0">↪</span>
+        <div>
+          <h2 class="font-display text-lg font-semibold">Client reply loop</h2>
+          <p class="text-sm text-slate-400 mt-1">Paste the client's answers to re-evaluate the project. The original request is preserved. The client's reply is analysed together with it to update requirement statuses.</p>
+        </div>
+      </div>
+      <div class="reply-box mt-4">
+        <textarea id="client-reply-input" maxlength="8000" placeholder="Paste or type the client's answers here…"></textarea>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-3 mt-3">
+        <span id="reply-char-count" class="text-xs text-slate-500 font-mono">0/8000 characters</span>
+        <button id="sync-brief-btn" class="btn-primary rounded-xl px-4 py-2.5 text-sm font-semibold text-white" type="button">Update project brief</button>
+      </div>
+    </div>
+
+    <div id="change-log-panel" class="glass rounded-2xl p-5 md:p-6 hidden-section">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <h2 class="font-display text-lg font-semibold">Change log</h2>
+        <span id="change-log-version" class="text-[10px] font-mono tracking-[.14em] text-slate-500 uppercase">Requirement updates</span>
+      </div>
+      <div id="change-log" class="space-y-2 text-sm text-slate-400">No client replies have been synced yet.</div>
+    </div>
+    </div>
+    </div>
+    <div class="scroll-cue"><span>↓</span>Scroll for the project brief</div>
+  </section>
+
+  <section id="brief" class="hidden-section space-y-5">
+    <div id="brief-panel" class="glass rounded-2xl p-5 md:p-7">
+      <div class="flex flex-wrap justify-between items-start gap-3 mb-5">
+        <div>
+          <h2 class="font-display text-lg font-semibold">Editable project brief</h2>
+          <p class="text-xs text-slate-500 mt-1">Review and edit before sharing with your client. Versions stay in this tab only — nothing is stored on a server.</p>
+          <div id="brief-versions" class="flex flex-wrap gap-2 mt-3"></div>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button id="save-snapshot-btn" class="rounded-lg border border-[#263657] bg-[#132042] px-3 py-2 text-xs" type="button">Save version</button>
+          <button id="copy-brief-btn" class="rounded-lg border border-[#263657] bg-[#132042] px-3 py-2 text-xs">Copy</button>
+          <button id="download-brief-btn" class="rounded-lg border border-[#263657] bg-[#132042] px-3 py-2 text-xs">Download</button>
+          <button id="print-brief-btn" class="rounded-lg border border-[#263657] bg-[#132042] px-3 py-2 text-xs" type="button">Print</button>
+          <span id="brief-status" class="pill pill-unclear">Draft · Review needed</span>
+        </div>
+      </div>
+      <div id="kickoff-gate-brief" class="mb-5 rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-xs text-slate-300">Kickoff gate: not analysed yet</div>
+      <div class="mb-5">
+        <h3 class="text-sm font-semibold text-slate-200 mb-2">Deliverables checklist</h3>
+        <p class="text-xs text-slate-500 mb-3">Only confirmed client wording becomes a checklist item. Gaps stay To be confirmed.</p>
+        <div id="checklist" class="space-y-2 text-sm"></div>
+      </div>
+      <div id="brief-document"></div>
+      <div class="border-t border-[#1b2848] pt-4 mt-5 flex flex-wrap justify-between gap-2 text-xs text-slate-500"><span>AI-assisted draft. Unclear and missing information must be confirmed before development. Nothing is sent to the client automatically.</span><span id="brief-toast" class="text-emerald-300 hidden">Copied to clipboard</span></div>
+    </div>
+  </section>
+</main>
+
+<div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const MAX_INPUT_CHARS = 8000;
+  const state = {
+    originalRequest: "", currentSource: "", claims: [], brief: [], questions: [],
+    alerts: [], changes: [], answers: {}, checklist: [], vagueTerms: [], stats: {},
+    breakdown: {}, versions: [], fieldDeltas: {}, prevReadiness: null,
+    triageFilter: "all", analysed: false, synced: false
+  };
+  const views = ["workbench", "analysis", "questions", "brief"];
+  const KEY_BUCKETS = [
+    { id: "deliverables", label: "Deliverables", fields: ["Goal", "Deliverables"] },
+    { id: "features", label: "Features", fields: ["Scope (in)", "Platform and tech"] },
+    { id: "constraints", label: "Constraints", fields: ["Budget", "Out of scope", "Success criteria"] },
+    { id: "dates", label: "Dates", fields: ["Timeline"] },
+    { id: "responsibilities", label: "Responsibilities", fields: ["Audience", "Design and content"] }
+  ];
+  const KICKOFF_FIELDS = ["Goal", "Deliverables", "Scope (in)", "Timeline", "Success criteria"];
+  const CLAIM_BUCKET = {
+    deliverables: "Deliverables", goal: "Deliverables",
+    scope: "Features", platform: "Features",
+    budget: "Constraints", design: "Constraints", success: "Constraints",
+    timeline: "Dates", audience: "Responsibilities", gap: "Responsibilities"
+  };
+  const escapeHTML = (value) => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const labelText = (s) => s === "confirmed" ? "Confirmed" : s === "unclear" ? "Unclear" : "Missing";
+  const statusPill = (s) => `<span class="pill pill-${s}">${labelText(s)}</span>`;
+  const toast = (message) => { $("toast").textContent = message; $("toast").classList.remove("hidden"); setTimeout(() => $("toast").classList.add("hidden"), 2200); };
+  const setStatus = (message, busy=false, error=false) => {
+    $("status-text").textContent = message;
+    $("status-dot").className = "w-2 h-2 rounded-full " + (error ? "bg-red-400" : busy ? "bg-amber-300 animate-pulse" : "bg-emerald-400");
+  };
+  let navLock = false;
+  function setActiveNav(name) {
+    document.querySelectorAll("nav .nav-link").forEach(n => n.classList.toggle("active", n.dataset.view === name));
+  }
+  function showWorkbench() {
+    $("workbench").classList.remove("hidden-section");
+    ["analysis", "questions", "brief"].forEach(id => $(id).classList.add("hidden-section"));
+    $("back-btn").classList.add("hidden");
+    setActiveNav("workbench");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  function enterFlow() {
+    $("workbench").classList.add("hidden-section");
+    ["analysis", "questions", "brief"].forEach(id => $(id).classList.remove("hidden-section"));
+    $("back-btn").classList.remove("hidden");
+  }
+  function showView(name) {
+    if (name === "workbench") {
+      showWorkbench();
+      return;
+    }
+    if (!state.analysed) {
+      toast("Analyse a client request first.");
+      return;
+    }
+    enterFlow();
+    const el = $(name);
+    if (!el) return;
+    navLock = true;
+    setActiveNav(name);
+    el.scrollIntoView({ behavior: "smooth", block: "start" });
+    setTimeout(() => { navLock = false; }, 700);
+  }
+  function pageFromScroll() {
+    const line = 110;
+    const order = ["brief", "questions", "analysis"];
+    for (const id of order) {
+      const el = $(id);
+      if (!el || el.classList.contains("hidden-section")) continue;
+      if (el.getBoundingClientRect().top <= line) return id;
+    }
+    return "analysis";
+  }
+  window.addEventListener("scroll", () => {
+    if (navLock || !state.analysed || !$("workbench").classList.contains("hidden-section")) return;
+    setActiveNav(pageFromScroll());
+  }, { passive: true });
+  async function copyText(text) {
+    try {
+      if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(text);
+      else {
+        const ta = document.createElement("textarea"); ta.value = text; ta.style.position="fixed"; ta.style.opacity="0"; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove();
+      }
+      toast("Copied to clipboard");
+    } catch (_) { toast("Could not copy automatically. Please select and copy the text."); }
+  }
+  function showError(message) { $("error-box").textContent = message; $("error-box").classList.remove("hidden"); $("error-box").scrollIntoView({behavior:"smooth",block:"center"}); }
+  function clearError() { $("error-box").classList.add("hidden"); $("error-box").textContent=""; }
+  async function postJSON(url, payload) {
+    const response = await fetch(url, {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+    let data;
+    try { data = await response.json(); } catch (_) { throw new Error("The server returned an unreadable response. Check that the Flask app is running."); }
+    if (!response.ok) throw new Error(data.error || data.message || `Request failed (${response.status}).`);
+    return data;
+  }
+
+  $("client-request-input").addEventListener("input", () => {
+    $("char-count").textContent = `${$("client-request-input").value.length} / ${MAX_INPUT_CHARS}`;
+  });
+  const ALLOWED_UPLOAD = new Set(["txt", "md", "csv", "json"]);
+  async function loadRequestFile(file) {
+    if (!file) return;
+    const ext = String(file.name || "").split(".").pop().toLowerCase();
+    if (!ALLOWED_UPLOAD.has(ext)) {
+      toast("Unsupported format. Use .txt, .md, .csv, or .json — PDF/DOCX are not parsed.");
+      return;
+    }
+    let text;
+    try { text = await file.text(); } catch (_) {
+      toast("Could not read that file in the browser.");
+      return;
+    }
+    if (text.includes("\0") || text.slice(0, 8).indexOf("%PDF") !== -1) {
+      toast("Unsupported format. Use plain-text .txt, .md, .csv, or .json.");
+      return;
+    }
+    const truncated = text.length > MAX_INPUT_CHARS;
+    if (truncated) text = text.slice(0, MAX_INPUT_CHARS);
+    const input = $("client-request-input");
+    input.value = text;
+    input.dispatchEvent(new Event("input"));
+    input.focus();
+    toast(truncated
+      ? `Loaded ${file.name} — truncated past ${MAX_INPUT_CHARS} characters.`
+      : `Loaded ${file.name} into the request field.`);
+  }
+  $("request-file-btn").addEventListener("click", () => $("request-file-input").click());
+  $("request-file-input").addEventListener("change", async (e) => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = "";
+    await loadRequestFile(file);
+  });
+  document.querySelectorAll(".sample-chip-btn").forEach(btn => btn.addEventListener("click", () => {
+    $("client-request-input").value = btn.dataset.sample || "";
+    $("client-request-input").dispatchEvent(new Event("input"));
+    $("client-request-input").focus();
+  }));
+  $("client-request-input").addEventListener("keydown", e => {
+    if ((e.metaKey || e.ctrlKey) && e.key === "Enter") analyse();
+  });
+  $("analyse-btn").addEventListener("click", analyse);
+
+  async function analyse() {
+    const text = $("client-request-input").value.trim();
+    clearError();
+    if (!text) { showError("Paste the original client request first."); $("client-request-input").focus(); return; }
+    const btn=$("analyse-btn"); btn.disabled=true; $("analyse-btn-label").textContent="Analysing… 0s"; setStatus("Analysing…",true);
+    const waitEl=$("analyse-wait");
+    let seconds=0;
+    waitEl.classList.remove("hidden");
+    waitEl.textContent="Analysing… 0s";
+    const timer=setInterval(()=>{
+      seconds+=1;
+      $("analyse-btn-label").textContent=`Analysing… ${seconds}s`;
+      waitEl.textContent=seconds>=10
+        ? `Analysing… ${seconds}s. The server may be waking up — this can take up to a minute.`
+        : `Analysing… ${seconds}s`;
+    },1000);
+    try {
+      const data = await postJSON("/review", {text});
+      state.originalRequest = text;
+      state.currentSource = data.source_text || text;
+      state.claims = Array.isArray(data.claims) ? data.claims : [];
+      state.brief = Array.isArray(data.brief) ? data.brief : [];
+      state.questions = Array.isArray(data.questions) ? data.questions : [];
+      state.alerts = Array.isArray(data.alerts) ? data.alerts : [];
+      state.checklist = Array.isArray(data.checklist) ? data.checklist : [];
+      state.vagueTerms = Array.isArray(data.vague_terms) ? data.vague_terms : [];
+      state.stats = data.stats || {};
+      state.changes = [];
+      state.answers = {};
+      state.synced = false;
+      state.versions = [];
+      state.fieldDeltas = {};
+      state.prevReadiness = null;
+      if ($("client-reply-input")) $("client-reply-input").value = "";
+      if ($("reply-char-count")) $("reply-char-count").textContent = `0/${MAX_INPUT_CHARS} characters`;
+      state.analysed = true;
+      renderAll(data);
+      pushSnapshot("v1 · First analysis", []);
+      setStatus("AI Engine · Ready");
+      showView("analysis");
+    } catch (err) { setStatus("AI Engine · Error",false,true); showError(err.message); }
+    finally {
+      clearInterval(timer);
+      waitEl.classList.add("hidden");
+      waitEl.textContent="";
+      btn.disabled=false;
+      $("analyse-btn-label").textContent="Analyse Request →";
+    }
+  }
+
+  function renderAll(data={}) {
+    if (Array.isArray(data.checklist)) state.checklist = data.checklist;
+    if (Array.isArray(data.vague_terms)) state.vagueTerms = data.vague_terms;
+    if (data.stats) state.stats = data.stats;
+    if (data.readiness_breakdown) state.breakdown = data.readiness_breakdown;
+    $("analysis-summary").textContent = data.summary || "Requirements extracted from the client request.";
+    const readiness = Number(data.readiness);
+    $("readiness-value").textContent=Number.isFinite(readiness)?`${readiness}%`:"—";
+    $("readiness-bar").style.width=`${Number.isFinite(readiness)?Math.max(0,Math.min(100,readiness)):0}%`;
+    $("readiness-label").textContent=Number.isFinite(readiness)?"Verified quotes only":"Not available";
+    const deltaEl=$("readiness-delta");
+    if (deltaEl) {
+      if (state.synced && Number.isFinite(state.prevReadiness) && Number.isFinite(readiness) && readiness !== state.prevReadiness) {
+        const d = readiness - state.prevReadiness;
+        deltaEl.classList.remove("hidden");
+        deltaEl.textContent = `${d>=0?"+":""}${d}% · ${state.prevReadiness}% → ${readiness}%`;
+      } else if (!state.synced) {
+        deltaEl.classList.add("hidden");
+        deltaEl.textContent = "";
+      }
+    }
+    if (Number.isFinite(readiness)) state.prevReadiness = readiness;
+    $("verifier-banner").textContent="Python verifies every citation. Confirmed is only allowed if the exact words appear in the request.";
+    const down = Number((data.stats && data.stats.downgraded) || 0);
+    const vague = Number((data.stats && data.stats.vague) || (state.vagueTerms && state.vagueTerms.length) || 0);
+    const verified = (state.claims || []).filter(c => c.label === "confirmed" && Array.isArray(c.span)).length;
+    if ($("grounding-quotes")) $("grounding-quotes").textContent = String(verified);
+    if ($("vague-count-line")) $("vague-count-line").textContent = `${vague} vague term${vague===1?"":"s"} flagged`;
+    const note = $("downgrade-note");
+    if (down > 0) {
+      note.classList.remove("hidden");
+      note.textContent = `${down} invented citation${down===1?"":"s"} downgraded`;
+    } else {
+      note.classList.add("hidden");
+      note.textContent = "";
+    }
+    renderKeyDecisions(data);
+    renderKickoffGate();
+    renderBreakdown();
+    renderRiskAlerts();
+    renderVagueTerms();
+    renderClaims();
+    renderEvidence();
+    renderQuestions();
+    renderBrief();
+    renderChecklist();
+    renderChangeLog();
+    renderVersions();
+  }
+  function renderBreakdown() {
+    const box = $("readiness-breakdown");
+    if (!box) return;
+    const bd = state.breakdown || {};
+    const stats = state.stats || {};
+    const tbc = Number(bd.tbc_count || stats.tbc_fields || state.brief.filter(b => b.status !== "confirmed").length);
+    const missing = Number(bd.missing_count || stats.missing || state.claims.filter(c => c.label === "missing").length);
+    const vague = Number(bd.vague || stats.vague || (state.vagueTerms || []).length);
+    const down = Number(bd.downgraded || stats.downgraded || 0);
+    const why = bd.why_not_ready || (tbc || missing ? "Work should not start yet — too many fields are still To be confirmed." : "");
+    box.innerHTML = `<p class="text-slate-200 font-medium">${escapeHTML(why)}</p>
+      <ul class="mt-2 grid sm:grid-cols-2 gap-1 text-slate-400">
+        <li>${tbc} To be confirmed field${tbc===1?"":"s"}</li>
+        <li>${missing} missing kickoff decision${missing===1?"":"s"}</li>
+        <li>${vague} vague term${vague===1?"":"s"} flagged</li>
+        <li>${down} invented citation${down===1?"":"s"} downgraded</li>
+      </ul>`;
+  }
+  function renderRiskAlerts() {
+    const box = $("risk-alerts");
+    if (!box) return;
+    const alerts = state.alerts || [];
+    if (!alerts.length) { box.classList.add("hidden"); box.innerHTML = ""; return; }
+    box.classList.remove("hidden");
+    box.innerHTML = alerts.map(a => {
+      const kind = a.type === "scope_change" ? "Scope creep" : "Contradiction";
+      const quotes = (a.earlier_quote || a.new_quote) ? `<p class="mt-1 text-slate-400">${escapeHTML(a.earlier_quote || "Earlier")} → ${escapeHTML(a.new_quote || "")}</p>` : "";
+      return `<div class="rounded-lg border border-amber-400/30 bg-amber-950/35 px-3 py-2 text-amber-100"><span class="font-semibold">${escapeHTML(kind)}</span><p class="mt-1">${escapeHTML(a.message || "")}</p>${quotes}</div>`;
+    }).join("");
+  }
+  function renderVagueTerms() {
+    const box = $("vague-terms-box");
+    if (!box) return;
+    const terms = state.vagueTerms || [];
+    if (!terms.length) { box.classList.add("hidden"); box.innerHTML = ""; return; }
+    box.classList.remove("hidden");
+    const chips = terms.map(v => `<button type="button" class="option-chip vague-chip" data-start="${Array.isArray(v.span)?v.span[0]:""}">${escapeHTML(v.term || "")}</button>`).join("");
+    box.innerHTML = `<p class="text-[11px] uppercase tracking-wide text-amber-200/80 mb-2">Vague terms in the request</p><div class="flex flex-wrap gap-2">${chips}</div>`;
+    box.querySelectorAll(".vague-chip").forEach(btn => btn.addEventListener("click", () => pulseEvidence(btn.dataset.start)));
+  }
+  function renderKeyDecisions(data={}) {
+    const confirmedFields = Number((data.stats && data.stats.confirmed_fields) || state.brief.filter(b => b.status === "confirmed").length);
+    const totalFields = Number((data.stats && data.stats.total_fields) || 10);
+    $("key-decisions").textContent = `Key decisions: ${confirmedFields} of ${totalFields} brief fields confirmed`;
+    const meter = $("key-decision-meter");
+    if (!meter) return;
+    const confirmedSet = new Set(state.brief.filter(b => b.status === "confirmed").map(b => b.field));
+    meter.innerHTML = KEY_BUCKETS.map(bucket => {
+      const hit = bucket.fields.some(f => confirmedSet.has(f));
+      return `<div class="rounded-lg border px-2 py-2 text-center ${hit ? "border-emerald-400/40 bg-emerald-950/40 text-emerald-200" : "border-white/10 bg-black/30 text-slate-500"}"><div class="text-[10px] font-semibold tracking-wide uppercase">${escapeHTML(bucket.label)}</div><div class="text-[10px] mt-1">${hit ? "Settled" : "To be confirmed"}</div></div>`;
+    }).join("");
+  }
+  function kickoffBlockers() {
+    return (state.brief || []).filter(b => {
+      if (!KICKOFF_FIELDS.includes(b.field)) return false;
+      const value = String(b.value || "").trim();
+      return b.status !== "confirmed" || !value || value === "To be confirmed";
+    });
+  }
+  function renderKickoffGate() {
+    const blockers = kickoffBlockers();
+    let text;
+    if (!state.analysed) text = "Kickoff gate: not analysed yet";
+    else if (!blockers.length) text = "Ready for Kickoff";
+    else if (blockers.length === 1) text = `1 blocker: ${blockers[0].field}`;
+    else text = `${blockers.length} blockers: ${blockers.map(b => b.field).join(", ")}`;
+    const cls = !state.analysed ? "border-white/10 bg-black/30 text-slate-300" : blockers.length
+      ? "border-amber-400/35 bg-amber-950/35 text-amber-100"
+      : "border-emerald-400/35 bg-emerald-950/35 text-emerald-100";
+    ["kickoff-gate-analysis", "kickoff-gate-brief"].forEach(id => {
+      const el = $(id);
+      if (!el) return;
+      el.className = `rounded-lg border px-3 py-2 text-xs font-medium ${cls}`;
+      if (id === "kickoff-gate-brief") el.classList.add("mb-5");
+      else el.classList.add("mt-2");
+      el.textContent = text;
+    });
+  }
+  function pulseEvidence(start) {
+    const mark = start != null && start !== "" ? $("evidence-text").querySelector(`[data-start="${start}"]`) : null;
+    if (!mark) return;
+    mark.scrollIntoView({behavior:"smooth",block:"center"});
+    mark.classList.add("ring-2","ring-sky-400");
+    setTimeout(()=>mark.classList.remove("ring-2","ring-sky-400"), 1400);
+  }
+
+  function renderClaims() {
+    const list=$("claims-list"); list.innerHTML="";
+    const counts = { all: state.claims.length, confirmed: 0, unclear: 0, missing: 0 };
+    state.claims.forEach(c => { if (counts[c.label] != null) counts[c.label] += 1; });
+    document.querySelectorAll("[data-count]").forEach(el => { el.textContent = String(counts[el.dataset.count] || 0); });
+    const visible=state.claims.filter(c => state.triageFilter==="all" || c.label===state.triageFilter);
+    if (!visible.length) { list.innerHTML='<p class="text-sm text-slate-500">No requirements in this category.</p>'; renderEvidence(); return; }
+    visible.forEach(c => {
+      const row=document.createElement("div"); row.className="req-row cursor-pointer";
+      if (Array.isArray(c.span)) row.dataset.spanStart = String(c.span[0]);
+      const bucket = CLAIM_BUCKET[(c.category || "").toLowerCase()] || "Requirement";
+      const quoteLine = c.quote
+        ? escapeHTML(c.quote)
+        : "No quote — To be confirmed";
+      const noteLine = c.note ? `<p class="text-xs text-slate-400 mt-2">${escapeHTML(c.note)}</p>` : "";
+      row.innerHTML=`<div class="flex flex-wrap justify-between gap-2 mb-2">${statusPill(c.label)}<span class="text-[10px] text-slate-500 font-mono">${escapeHTML(bucket)}${c.category?` · ${escapeHTML(c.category)}`:""}${c.from_reply?" · reply":""}</span></div><p class="text-sm text-slate-200 leading-6">${quoteLine}</p>${noteLine}${c.downgraded?'<p class="text-[11px] text-amber-300 mt-2">Downgraded: the model cited words that are not in the request.</p>':""}`;
+      list.appendChild(row);
+    });
+    list.querySelectorAll(".req-row").forEach(row => {
+      const jump = () => {
+        list.querySelectorAll(".req-row").forEach(r => r.classList.remove("active-claim"));
+        row.classList.add("active-claim");
+        pulseEvidence(row.dataset.spanStart);
+      };
+      row.addEventListener("click", jump);
+      row.addEventListener("mouseenter", jump);
+    });
+    renderEvidence();
+  }
+  function renderEvidence() {
+    const source=state.currentSource || state.originalRequest;
+    const matches=[];
+    state.claims.forEach(c => {
+      if (!Array.isArray(c.span) || c.span.length!==2) return;
+      const start=Number(c.span[0]), end=Number(c.span[1]);
+      if (Number.isFinite(start) && Number.isFinite(end) && start>=0 && end>start && end<=source.length)
+        matches.push({start,end,label:c.label});
+    });
+    (state.vagueTerms||[]).forEach(v => {
+      if (!Array.isArray(v.span) || v.span.length!==2) return;
+      const start=Number(v.span[0]), end=Number(v.span[1]);
+      if (Number.isFinite(start) && Number.isFinite(end) && start>=0 && end>start && end<=source.length)
+        matches.push({start,end,label:"unclear"});
+    });
+    matches.sort((a,b)=>a.start-b.start || b.end-a.end);
+    let out="", cursor=0;
+    matches.forEach(m => {
+      if(m.start<cursor)return;
+      out+=escapeHTML(source.slice(cursor,m.start));
+      const cls = m.label==="confirmed" ? "ev-confirmed" : m.label==="unclear" ? "ev-unclear" : "ev-missing";
+      out+=`<span class="ev-hl ${cls}" data-start="${m.start}">${escapeHTML(source.slice(m.start,m.end))}</span>`;
+      cursor=m.end;
+    });
+    out+=escapeHTML(source.slice(cursor));
+    out = (out || escapeHTML(source)).replace(/\[CLIENT REPLY\]/g, '<span class="ev-reply-mark">[CLIENT REPLY]</span>');
+    $("evidence-text").innerHTML=out;
+  }
+  function setTriageFilter(name) {
+    state.triageFilter = name;
+    document.querySelectorAll("[data-triage-filter]").forEach(b => {
+      const on = b.dataset.triageFilter === name;
+      b.classList.toggle("bg-[#132042]", on);
+      b.classList.toggle("text-white", on);
+      b.classList.toggle("border", !on);
+      b.classList.toggle("border-[#263657]", !on);
+      b.classList.toggle("text-slate-300", !on);
+    });
+    renderClaims();
+  }
+  document.querySelectorAll("[data-triage-filter]").forEach(btn=>btn.addEventListener("click",()=>setTriageFilter(btn.dataset.triageFilter)));
+  $("show-all-btn").addEventListener("click",()=>setTriageFilter("all"));
+
+  function priorityMeta(q) {
+    const rank=Number(q.rank||q.priority||99);
+    if (rank===1) return {label:"HIGH", cls:"prio-high"};
+    if (rank===2) return {label:"MEDIUM", cls:"prio-med"};
+    return {label:"LOW", cls:"prio-low"};
+  }
+  function allQuestionsAnswered() {
+    return state.questions.length > 0 && state.questions.every((_, i) => String(state.answers[i] || "").trim());
+  }
+  function compiledReply() {
+    return state.questions.map((q, i) => {
+      const a = String(state.answers[i] || "").trim();
+      return a ? `${q.question}\nAnswer: ${a}` : "";
+    }).filter(Boolean).join("\n\n");
+  }
+  function updateReplyStage() {
+    const answered = state.questions.filter((_, i) => String(state.answers[i] || "").trim()).length;
+    const unlocked = answered >= 1;
+    const hint = $("qa-progress-hint");
+    if (hint) {
+      hint.textContent = unlocked
+        ? (allQuestionsAnswered()
+          ? "All questions answered. Review the reply composer, then update the brief."
+          : `${answered} of ${state.questions.length} answered. You can update the brief now — unanswered items stay To be confirmed.`)
+        : `Answer at least one question to unlock the client reply loop. ${answered} of ${state.questions.length} answered.`;
+    }
+    $("reply-loop").classList.toggle("hidden-section", !unlocked);
+    $("change-log-panel").classList.toggle("hidden-section", !state.synced);
+    if (unlocked) {
+      const compiled = compiledReply().slice(0, MAX_INPUT_CHARS);
+      $("client-reply-input").value = compiled;
+      $("reply-char-count").textContent = `${compiled.length}/${MAX_INPUT_CHARS} characters`;
+    }
+  }
+  function setAnswer(index, value, keepFocus) {
+    state.answers[index] = value;
+    const ta = document.querySelector(`[data-answer-index="${index}"]`);
+    if (ta && ta.value !== value) ta.value = value;
+    updateReplyStage();
+    if (keepFocus && ta) ta.focus();
+  }
+  function renderQuestions() {
+    const list=$("qa-list"); list.innerHTML="";
+    if (!state.questions.length) {
+      list.innerHTML='<p class="text-sm text-slate-500">No client questions were generated for this request.</p>';
+      updateReplyStage();
+      return;
+    }
+    state.questions.forEach((q,index)=>{
+      const card=document.createElement("article"); card.className="question-card";
+      const options=Array.isArray(q.options)?q.options:[];
+      const prio=priorityMeta(q);
+      const answer=escapeHTML(state.answers[index] || "");
+      card.innerHTML=`<div class="flex items-start gap-3"><span class="${prio.cls} mt-0.5">${prio.label}</span><div class="min-w-0 w-full"><h3 class="text-sm font-semibold leading-6 text-slate-100">${index+1}. ${escapeHTML(q.question)}</h3>${q.why?`<p class="text-xs text-slate-500 mt-1">${escapeHTML(q.why)}</p>`:""}${options.length?`<div class="flex flex-wrap gap-2 mt-3">${options.map((opt,oi)=>`<button type="button" class="option-chip quick-option" data-index="${index}" data-option="${escapeHTML(opt)}">${String.fromCharCode(65+oi)}) ${escapeHTML(opt)}</button>`).join("")}</div>`:""}<textarea class="answer-box" data-answer-index="${index}" maxlength="400" placeholder="Type the client's answer…">${answer}</textarea></div></div>`;
+      list.appendChild(card);
+    });
+    list.querySelectorAll(".quick-option").forEach(b=>b.addEventListener("click",()=>{
+      const index=Number(b.dataset.index);
+      const chip=b.dataset.option || "";
+      const prev=String(state.answers[index] || "").trim();
+      const next=!prev || prev===chip ? chip : `${prev}; ${chip}`;
+      setAnswer(index, next, true);
+    }));
+    list.querySelectorAll("[data-answer-index]").forEach(ta=>ta.addEventListener("input",()=>{
+      state.answers[Number(ta.dataset.answerIndex)] = ta.value;
+      updateReplyStage();
+    }));
+    updateReplyStage();
+  }
+  $("client-reply-input").addEventListener("input", () => {
+    $("reply-char-count").textContent = `${$("client-reply-input").value.length}/${MAX_INPUT_CHARS} characters`;
+  });
+
+  $("sync-brief-btn").addEventListener("click", syncBrief);
+  async function syncAnswers() { return syncBrief(); }
+  async function syncBrief() {
+    const reply=$("client-reply-input").value.trim();
+    if(!reply){toast("Paste the client's answers in the reply loop first.");$("client-reply-input").focus();return;}
+    const btn=$("sync-brief-btn"); btn.disabled=true; btn.textContent="Updating…"; setStatus("Updating brief…",true); clearError();
+    try {
+      const previousBrief = state.brief.map(b => ({ field: b.field, value: b.value, status: b.status }));
+      const data=await postJSON("/update",{
+        source_text:state.currentSource || state.originalRequest,
+        reply,
+        previous_brief:state.brief,
+        previous_claims:state.claims
+      });
+      state.currentSource=data.source_text||`${state.originalRequest}\n\n[CLIENT REPLY]\n${reply}`;
+      state.claims=Array.isArray(data.claims)?data.claims:state.claims;
+      state.brief=Array.isArray(data.brief)?data.brief:state.brief;
+      state.fieldDeltas = {};
+      const beforeMap = Object.fromEntries(previousBrief.map(b => [b.field, b]));
+      (state.brief || []).forEach(b => {
+        const o = beforeMap[b.field];
+        if (!o) return;
+        if (o.status !== "confirmed" && b.status === "confirmed") state.fieldDeltas[b.field] = "CONFIRMED";
+        else if ((o.value || "") !== (b.value || "")) state.fieldDeltas[b.field] = "UPDATED";
+      });
+      state.questions=Array.isArray(data.questions)?data.questions:state.questions;
+      state.alerts=Array.isArray(data.alerts)?data.alerts:[];
+      state.checklist=Array.isArray(data.checklist)?data.checklist:state.checklist;
+      state.vagueTerms=Array.isArray(data.vague_terms)?data.vague_terms:state.vagueTerms;
+      state.stats=data.stats||state.stats;
+      state.changes=Array.isArray(data.change_log)?data.change_log:[];
+      if (data.readiness_breakdown) state.breakdown = data.readiness_breakdown;
+      state.answers={};
+      state.synced=true;
+      renderAll(data);
+      pushSnapshot("v" + (state.versions.length + 1) + " · After client reply", state.changes);
+      setStatus("AI Engine · Ready"); toast("Client replies analysed and brief updated.");
+      showView("questions");
+      $("change-log-panel").classList.remove("hidden-section");
+      $("change-log-panel").scrollIntoView({behavior:"smooth",block:"start"});
+    } catch(err){setStatus("AI Engine · Error",false,true);showError(err.message);}
+    finally{btn.disabled=false;btn.textContent="Update project brief";}
+  }
+
+  function renderChangeLog() { return renderChanges(); }
+  function renderChanges() {
+    const box=$("change-log"); box.innerHTML="";
+    const ver = $("change-log-version");
+    if (ver) ver.textContent = state.versions.length ? ("v" + state.versions.length) : "Requirement updates";
+    if(!state.changes.length && !state.alerts.length){box.textContent="No client replies have been synced yet.";return;}
+    state.changes.forEach(c=>{
+      const el=document.createElement("div");el.className="change-row";
+      const note = c.kind==="filled" ? "New requirement identified" : "Requirement changed";
+      el.innerHTML=`<div><div class="text-sm font-semibold text-slate-100">${escapeHTML(c.field)}</div><p class="text-xs text-slate-500 mt-1">${escapeHTML(c.before||"Not previously identified")} → ${escapeHTML(c.after||"")}</p><p class="text-xs text-slate-500 mt-1">${note}</p></div><span class="text-xs text-slate-500 shrink-0">Updated</span>`;
+      box.appendChild(el);
+    });
+    state.alerts.forEach(a=>{
+      const el=document.createElement("div");el.className="change-row";
+      const kind = a.type === "scope_change" ? "Scope change" : a.type === "contradiction" ? "Contradiction" : (a.type || "Review alert");
+      const quotes = (a.earlier_quote || a.new_quote)
+        ? `<p class="text-xs text-slate-500 mt-1">${escapeHTML(a.earlier_quote || "Earlier statement")} → ${escapeHTML(a.new_quote || "")}</p>`
+        : "";
+      el.innerHTML=`<div><div class="text-sm font-semibold text-slate-100">${escapeHTML(kind)}</div><p class="text-xs text-slate-400 mt-1">${escapeHTML(a.message||"")}</p>${quotes}</div><span class="text-xs text-slate-500 shrink-0">Alert</span>`;
+      box.appendChild(el);
+    });
+  }
+
+  function questionsMessage() {
+    if (!state.questions.length) return "";
+    const unanswered = [];
+    const answered = [];
+    state.questions.forEach((q, i) => {
+      const row = { q, i, a: String(state.answers[i] || "").trim() };
+      (row.a ? answered : unanswered).push(row);
+    });
+    const ordered = unanswered.concat(answered);
+    const lines = ["Hi — before I start, please answer these so I do not guess:", ""];
+    ordered.forEach(({ q, a }, n) => {
+      const prio = priorityMeta(q).label;
+      lines.push(`${n + 1}. [${prio}] ${q.question}`);
+      if (q.why) lines.push(`   Why this matters: ${q.why}`);
+      const opts = Array.isArray(q.options) ? q.options.filter(Boolean) : [];
+      if (opts.length) {
+        lines.push("   Options: " + opts.map((opt, i) => `${String.fromCharCode(65 + i)}) ${opt}`).join("  "));
+      }
+      if (a) lines.push(`   (You already told me: ${a})`);
+      lines.push("");
+    });
+    lines.push("Reply with a letter or a short sentence. Thanks.");
+    return lines.join("\n");
+  }
+  function cloneBrief() {
+    return JSON.parse(JSON.stringify(state.brief || []));
+  }
+  function pushSnapshot(label, changes) {
+    state.versions.push({
+      id: state.versions.length + 1,
+      label: label || ("v" + (state.versions.length + 1)),
+      brief: cloneBrief(),
+      checklist: JSON.parse(JSON.stringify(state.checklist || [])),
+      changes: changes || [],
+    });
+    renderVersions();
+  }
+  function renderVersions() {
+    const box = $("brief-versions");
+    if (!box) return;
+    if (!state.versions.length) { box.innerHTML = ""; return; }
+    box.innerHTML = state.versions.map(v =>
+      `<button type="button" class="option-chip" data-version="${v.id}">${escapeHTML(v.label)}</button>`
+    ).join("");
+    box.querySelectorAll("[data-version]").forEach(btn => btn.addEventListener("click", () => {
+      const snap = state.versions.find(v => String(v.id) === btn.dataset.version);
+      if (!snap) return;
+      state.brief = JSON.parse(JSON.stringify(snap.brief));
+      if (Array.isArray(snap.checklist)) state.checklist = JSON.parse(JSON.stringify(snap.checklist));
+      renderBrief();
+      toast("Restored " + snap.label);
+    }));
+  }
+  function renderChecklist() {
+    const box = $("checklist");
+    if (!box) return;
+    const items = state.checklist || [];
+    if (!items.length) {
+      box.innerHTML = '<p class="text-xs text-slate-500">Checklist appears after analysis.</p>';
+      return;
+    }
+    box.innerHTML = items.map(i => {
+      const done = i.status === "confirmed";
+      return `<label class="flex items-start gap-2 rounded-lg border border-[#1b2848] px-3 py-2 ${done ? "text-slate-100" : "text-slate-400"}"><input type="checkbox" class="mt-1" ${done ? "checked" : ""} disabled><span><span class="text-sm">${escapeHTML(i.item)}</span>${i.quote ? `<span class="block text-[11px] text-slate-500">Evidence: “${escapeHTML(i.quote)}”</span>` : ""}</span></label>`;
+    }).join("");
+  }
+  function renderBrief() {
+    renderChecklist();
+    const doc=$("brief-document"); doc.innerHTML="";
+    if(!state.brief.length){doc.innerHTML='<p class="text-sm text-slate-500">The project brief will appear after analysis.</p>';return;}
+    state.brief.forEach((item,i)=>{
+      const field=document.createElement("div");field.className="brief-field";
+      const edited = item.edited;
+      const delta = (state.fieldDeltas || {})[item.field];
+      if (delta) field.classList.add("delta-new");
+      const status=item.status==="confirmed"?"pill-confirmed":"pill-unclear";
+      const badge = item.status==="confirmed" ? (edited ? "Confirmed (Edited by builder)" : "Confirmed") : "To be confirmed";
+      const deltaTag = delta ? `<span class="delta-tag">${delta === "CONFIRMED" ? "CONFIRMED" : "UPDATED"}</span>` : "";
+      field.innerHTML=`<div class="flex flex-wrap items-center justify-between gap-2 mb-2"><label class="text-xs font-semibold text-slate-300">${escapeHTML(item.field)}</label><span class="flex items-center gap-2">${deltaTag}<span class="pill ${status}">${badge}</span></span></div><div contenteditable="true" spellcheck="true" data-brief-index="${i}" class="text-sm text-slate-100 leading-6">${escapeHTML(item.value||"To be confirmed")}</div>${item.quote?`<p class="text-[11px] text-slate-500 mt-2">Evidence: “${escapeHTML(item.quote)}”</p>`:""}${item.suggestion?`<p class="text-[11px] text-slate-500 mt-1">Consider: ${escapeHTML(item.suggestion)}</p>`:""}`;
+      doc.appendChild(field);
+    });
+    doc.querySelectorAll("[data-brief-index]").forEach(el => el.addEventListener("input", () => applyLiveBriefEdit(el)));
+    refreshBriefChrome();
+  }
+  function applyLiveBriefEdit(el) {
+    const i = Number(el.dataset.briefIndex);
+    const item = state.brief[i];
+    if (!item) return;
+    const value = el.innerText.trim();
+    item.value = value;
+    const field = el.closest(".brief-field");
+    const pill = field && field.querySelector(".pill");
+    if (value && value !== "To be confirmed") {
+      item.status = "confirmed";
+      item.edited = true;
+      if (pill) { pill.className = "pill pill-confirmed"; pill.textContent = "Confirmed (Edited by builder)"; }
+    } else {
+      item.status = "tbc";
+      item.edited = false;
+      item.value = value || "To be confirmed";
+      if (pill) { pill.className = "pill pill-unclear"; pill.textContent = "To be confirmed"; }
+    }
+    refreshBriefChrome();
+    renderKickoffGate();
+    renderKeyDecisions(state);
+    renderBreakdown();
+  }
+  function refreshBriefChrome() {
+    const confirmed=state.brief.filter(x=>x.status==="confirmed").length;
+    $("brief-status").textContent=confirmed===state.brief.length?"Verified details included":"Draft · Review needed";
+    $("brief-status").className=`pill ${confirmed===state.brief.length?"pill-confirmed":"pill-unclear"}`;
+    const readiness = state.brief.length ? Math.round(100 * confirmed / state.brief.length) : 0;
+    $("readiness-value").textContent=`${readiness}%`;
+    $("readiness-bar").style.width=`${readiness}%`;
+    $("key-decisions").textContent = `Key decisions: ${confirmed} of ${state.brief.length || 10} brief fields confirmed`;
+    if (state.stats) state.stats.confirmed_fields = confirmed;
+  }
+  function briefMarkdown() {
+    const lines=["# Project Requirements Brief","","Generated by BriefFork","","> AI-assisted draft. Confirmed items cite the client request. Unresolved fields are To be confirmed.","", "## Deliverables checklist", ""];
+    (state.checklist || []).forEach(i => {
+      lines.push(`- [${i.status === "confirmed" ? "x" : " "}] ${i.item}`);
+    });
+    lines.push("", "## Fields", "");
+    document.querySelectorAll("#brief-document .brief-field").forEach(field=>{
+      const title=field.querySelector("label")?.textContent||"Requirement";
+      const value=field.querySelector('[contenteditable="true"]')?.innerText.trim()||"";
+      const status=field.querySelector(".pill")?.textContent||"";
+      lines.push(`## ${title}`,`**Status:** ${status}`,"",value,"");
+    });
+    return lines.join("\n");
+  }
+  $("copy-questions-btn").addEventListener("click", () => {
+    const text = questionsMessage();
+    if (!text) { toast("No questions to copy yet."); return; }
+    copyText(text);
+  });
+  $("copy-client-message-btn").addEventListener("click", () => {
+    const text = clientMessage();
+    if (!text) { toast("No unanswered questions to send."); return; }
+    copyText(text);
+  });
+  function clientMessage() {
+    const open = state.questions.map((q, i) => ({ q, i, a: String(state.answers[i] || "").trim() })).filter(row => !row.a);
+    if (!open.length) return "";
+    const lines = ["Hi — before I start, I need a few decisions so I don't guess.", ""];
+    open.forEach(({ q }, n) => {
+      lines.push(`${n + 1}. ${q.question}`);
+      const opts = Array.isArray(q.options) ? q.options.filter(Boolean) : [];
+      if (opts.length) lines.push("   " + opts.map((opt, i) => `${String.fromCharCode(65 + i)}) ${opt}`).join("   "));
+      lines.push("");
+    });
+    lines.push("A short reply with the letter or a sentence is enough. Thanks.");
+    return lines.join("\n");
+  }
+  $("save-snapshot-btn").addEventListener("click", () => {
+    if (!state.analysed) { toast("Analyse a request first."); return; }
+    pushSnapshot("v" + (state.versions.length + 1) + " · Manual edit", diffLocalBrief());
+    toast("Version saved in this tab.");
+  });
+  function diffLocalBrief() {
+    const prev = state.versions.length ? state.versions[state.versions.length - 1].brief : [];
+    const old = Object.fromEntries((prev || []).map(b => [b.field, b]));
+    return (state.brief || []).filter(b => {
+      const o = old[b.field];
+      return o && o.value !== b.value;
+    }).map(b => ({ field: b.field, kind: "changed", before: old[b.field].value, after: b.value }));
+  }
+  $("copy-brief-btn").addEventListener("click",()=>copyText(briefMarkdown()));
+  $("download-brief-btn").addEventListener("click",()=>{
+    const blob=new Blob([briefMarkdown()],{type:"text/markdown;charset=utf-8"});
+    const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="brieffork-project-brief.md";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);toast("Brief downloaded.");
+  });
+  $("print-brief-btn").addEventListener("click", () => window.print());
+  $("goto-questions-btn").addEventListener("click", () => showView("questions"));
+  $("back-btn").addEventListener("click", () => showView("workbench"));
+  $("logo-home").addEventListener("click", e => {
+    e.preventDefault();
+    showView("workbench");
+  });
+  document.querySelectorAll("nav .nav-link").forEach(a => a.addEventListener("click", e => {
+    e.preventDefault();
+    showView(a.dataset.view);
+  }));
+  fetch("/health").then(r => {
+    if (r.ok) setStatus("AI Engine · Ready");
+    else setStatus("AI Engine · Offline", false, true);
+  }).catch(() => setStatus("AI Engine · Offline", false, true));
+})();
+</script>
+</body>
+</html>
