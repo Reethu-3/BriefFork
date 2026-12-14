@@ -172,4 +172,4 @@ if __name__ == "__main__":
     debug = os.getenv("FLASK_DEBUG", "").strip().lower() in {"1", "true", "yes"}
     # 5050 avoids macOS AirPlay Receiver, which occupies port 5000.
     port = int(os.getenv("PORT", "5050"))
-    app.run(debug=debug, port=port)
+    app.run(host="0.0.0.0", debug=debug, port=port)
