@@ -111,6 +111,15 @@ def _is_concrete_checklist_item(text):
     return True
 
 
+def _is_effectively_confirmed(item):
+    """A disputed field is not settled until the builder chooses which wording to keep."""
+    return (
+        isinstance(item, dict)
+        and item.get("status") == "confirmed"
+        and not item.get("pending_conflict")
+    )
+
+
 def build_checklist(brief, claims):
     """Only concrete confirmed Deliverables / Scope (in). Never Out of scope, chat, or Goal copies."""
     items, seen = [], []
@@ -132,7 +141,7 @@ def build_checklist(brief, claims):
         field = b.get("field")
         if field not in CHECKLIST_FIELDS:
             continue
-        if b.get("status") == "confirmed" and _is_concrete_checklist_item(b.get("value") or ""):
+        if _is_effectively_confirmed(b) and _is_concrete_checklist_item(b.get("value") or ""):
             confirmed_fields.add(field)
             add(b.get("value") or "", "confirmed", b.get("quote") or "")
     for c in claims or []:
@@ -241,7 +250,7 @@ def verify_analysis(raw, text):
     claims = dedupe_claims(claims)
     vague = find_vague_terms(text)
     checklist = build_checklist(brief, claims)
-    confirmed = sum(1 for b in brief if b["status"] == "confirmed")
+    confirmed = sum(1 for b in brief if _is_effectively_confirmed(b))
     breakdown = readiness_breakdown(brief, claims, vague, downgraded)
     return {
         "summary": raw.get("summary", ""),
@@ -261,34 +270,74 @@ def verify_analysis(raw, text):
             "tbc_fields": breakdown["tbc_count"],
             "confirmed_fields": confirmed,
             "total_fields": len(FIELDS),
+            "pending_conflicts": breakdown["pending_conflict_count"],
         },
     }
 
 
 def readiness_breakdown(brief, claims, vague, downgraded):
-    """Deterministic 'why not ready yet' — no model involved."""
-    tbc = [b.get("field") for b in brief or [] if b.get("status") != "confirmed"]
-    missing = [c.get("note") for c in claims or [] if c.get("label") == "missing" and c.get("note")]
+    """Deterministic kickoff assessment; unresolved contradictions block readiness."""
+    brief = [b for b in (brief or []) if isinstance(b, dict)]
+    claims = [c for c in (claims or []) if isinstance(c, dict)]
+
+    # A pending conflict may retain the earlier confirmed value for display, but it
+    # must not count as a settled decision or inflate the readiness score.
+    pending_conflicts = list(dict.fromkeys(
+        b.get("field") for b in brief
+        if b.get("pending_conflict") and b.get("field")
+    ))
+    tbc = [
+        b.get("field") for b in brief
+        if b.get("status") != "confirmed" and b.get("field")
+    ]
+    missing = [
+        c.get("note") for c in claims
+        if c.get("label") == "missing" and c.get("note")
+    ]
+
     blockers = []
     if tbc:
-        blockers.append("%d brief field%s still To be confirmed" % (len(tbc), "" if len(tbc) == 1 else "s"))
+        blockers.append(
+            "%d brief field%s still To be confirmed"
+            % (len(tbc), "" if len(tbc) == 1 else "s")
+        )
+    if pending_conflicts:
+        blockers.append(
+            "%d contradiction%s awaiting your decision"
+            % (len(pending_conflicts), "" if len(pending_conflicts) == 1 else "s")
+        )
     if missing:
-        blockers.append("%d kickoff decision%s missing" % (len(missing), "" if len(missing) == 1 else "s"))
+        blockers.append(
+            "%d kickoff decision%s missing"
+            % (len(missing), "" if len(missing) == 1 else "s")
+        )
     if vague:
-        blockers.append("%d vague term%s in the wording" % (len(vague), "" if len(vague) == 1 else "s"))
+        blockers.append(
+            "%d vague term%s in the wording"
+            % (len(vague), "" if len(vague) == 1 else "s")
+        )
     if downgraded:
-        blockers.append("%d invented citation%s downgraded" % (downgraded, "" if downgraded == 1 else "s"))
-    ready = not tbc and not missing
+        blockers.append(
+            "%d unsupported citation%s downgraded"
+            % (downgraded, "" if downgraded == 1 else "s")
+        )
+
+    ready = not tbc and not pending_conflicts and not missing
     if ready:
-        why = "Verified fields are confirmed. Still send remaining questions if anything is vague."
+        why = "The brief fields are confirmed and no unresolved contradictions remain."
+        if vague or downgraded:
+            why += " Review the flagged wording before sharing the brief."
     else:
         why = "Work should not start yet — " + "; ".join(blockers) + "."
+
     return {
         "ready": ready,
         "why_not_ready": why,
         "blockers": blockers,
         "tbc_fields": tbc,
         "tbc_count": len(tbc),
+        "pending_conflicts": pending_conflicts,
+        "pending_conflict_count": len(pending_conflicts),
         "missing_decisions": missing,
         "missing_count": len(missing),
         "vague": len(vague or []),
@@ -370,7 +419,106 @@ def merge_claims(previous_claims, new_claims, text):
         fresh.append(item)
     merged = [c for c in dedupe_claims(kept + fresh) if (c.get("category") or "").lower() != "gap"]
     merged.extend(missing_decisions(text, merged))
-    return dedupe_claims(merged)
+    return prefer_stronger_claims(dedupe_claims(merged))
+
+
+def reply_turn_number(source_text):
+    """1-based index of the latest client reply in a concatenated conversation."""
+    return (source_text or "").count("[CLIENT REPLY]")
+
+
+def stamp_change_log(log, turn, reply, prev=None, new=None):
+    """Attach turn, reply excerpt, and human status labels. Add unresolved kickoff fields."""
+    excerpt = " ".join((reply or "").split())[:160]
+    out = []
+    seen = set()
+    for c in log or []:
+        if not isinstance(c, dict) or not c.get("field"):
+            continue
+        item = dict(c)
+        item["turn"] = turn
+        item["reply_excerpt"] = excerpt
+        kind = item.get("kind")
+        if kind == "filled":
+            item["status_label"] = "resolved"
+        elif kind in ("contradiction", "scope_change"):
+            item["status_label"] = "conflict"
+        else:
+            item["status_label"] = "modified"
+        out.append(item)
+        seen.add(item["field"])
+    kickoff = ("Goal", "Deliverables", "Scope (in)", "Timeline", "Success criteria")
+    new_map = {b.get("field"): b for b in new or [] if isinstance(b, dict)}
+    for field in kickoff:
+        if field in seen:
+            continue
+        b = new_map.get(field) or {}
+        value = (b.get("value") or "").strip()
+        if b.get("status") == "confirmed" and value and value != "To be confirmed":
+            continue
+        out.append({
+            "field": field,
+            "kind": "unresolved",
+            "status_label": "unresolved",
+            "before": value or "To be confirmed",
+            "after": value or "To be confirmed",
+            "turn": turn,
+            "reply_excerpt": excerpt,
+        })
+    return out
+
+
+def hold_contradicted_fields(prev, new, alerts):
+    """Keep earlier confirmed wording until the builder chooses which statement is correct."""
+    held = {a.get("field") for a in alerts or [] if isinstance(a, dict) and a.get("type") == "contradiction" and a.get("field")}
+    if not held:
+        return new, alerts
+    old = {b.get("field"): b for b in prev or [] if isinstance(b, dict)}
+    out = []
+    for b in new or []:
+        if not isinstance(b, dict):
+            continue
+        field = b.get("field")
+        if field in held and field in old:
+            o = old[field]
+            kept = dict(b)
+            kept["value"] = o.get("value")
+            kept["status"] = o.get("status") or "confirmed"
+            kept["quote"] = o.get("quote") or kept.get("quote") or ""
+            kept["pending_conflict"] = True
+            kept["proposed_value"] = b.get("value")
+            kept["proposed_quote"] = b.get("quote") or ""
+            out.append(kept)
+        else:
+            out.append(dict(b))
+    stamped = []
+    for a in alerts or []:
+        if not isinstance(a, dict):
+            continue
+        item = dict(a)
+        if item.get("type") == "contradiction" and item.get("field") in held:
+            item["pending"] = True
+            item["needs_choice"] = True
+        stamped.append(item)
+    return out, stamped
+
+
+def prefer_stronger_claims(claims):
+    """If the same quote later becomes Confirmed, drop the earlier Unclear/Missing copy."""
+    best = {}
+    order = []
+    rank = {"confirmed": 3, "unclear": 2, "missing": 1}
+    for c in claims or []:
+        quote = (c.get("quote") or "").strip().lower()
+        cat = (c.get("category") or "").lower()
+        key = (quote, cat) if quote else (c.get("note") or "", cat, c.get("label"))
+        if key not in best:
+            best[key] = c
+            order.append(key)
+            continue
+        if rank.get(c.get("label"), 0) >= rank.get(best[key].get("label"), 0):
+            best[key] = c
+    return [best[k] for k in order]
 
 
 def diff_briefs(prev, new):

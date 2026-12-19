@@ -249,6 +249,7 @@ class RouteTests(unittest.TestCase):
         self.assertEqual(r.status_code, 200)
         data = r.get_json()
         self.assertIn("[CLIENT REPLY]", data["source_text"])
+        self.assertEqual(data["reply_turn"], 1)
         self.assertGreaterEqual(len(data["claims"]), len(first["claims"]) + 1)
         reply_hits = [c for c in data["claims"] if c.get("from_reply") and c.get("quote") == "two weeks"]
         self.assertTrue(reply_hits)

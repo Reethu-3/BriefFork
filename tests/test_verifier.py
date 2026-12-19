@@ -15,11 +15,20 @@ from verifier import (  # noqa: E402
     find_vague_terms,
     missing_decisions,
     merge_claims,
+    reply_turn_number,
     verify_analysis,
 )
 
 
 class SpanAndFlagsTests(unittest.TestCase):
+    def test_reply_turn_number_counts_actual_client_replies(self):
+        self.assertEqual(reply_turn_number("Build a website."), 0)
+        self.assertEqual(reply_turn_number("Build a website.\n\n[CLIENT REPLY]\nFirst answer."), 1)
+        self.assertEqual(
+            reply_turn_number("Build a website.\n\n[CLIENT REPLY]\nFirst answer.\n\n[CLIENT REPLY]\nSecond answer."),
+            2,
+        )
+
     def test_find_span_handles_curly_quotes_and_reply_marker(self):
         text = "Please build a “modern” site.\n\n[CLIENT REPLY]\nUse Stripe checkout."
         self.assertIsNotNone(find_span(text, 'modern'))

@@ -1,3 +1,4 @@
+"""BriefFork Flask application routes."""
 import os
 import threading
 import time
@@ -10,14 +11,18 @@ load_dotenv()
 from flask import Flask, jsonify, request, send_from_directory  # noqa: E402
 
 from review import ReviewError, analyze_review, analyze_update  # noqa: E402
+from reconcile import dedupe_checklist, drop_repeated_conflicts, reconcile_claims  # noqa: E402
 from verifier import (  # noqa: E402
     build_checklist,
     detect_reply_alerts,
     diff_briefs,
     find_vague_terms,
+    hold_contradicted_fields,
     merge_alerts,
     merge_claims,
     readiness_breakdown,
+    reply_turn_number,
+    stamp_change_log,
     verify_analysis,
 )
 
@@ -28,8 +33,7 @@ MAX_CHARS = 8000
 MAX_REPLY_CHARS = 8000
 MAX_SOURCE_CHARS = 18000
 
-# The example buttons on the page. Only these exact texts are cached, so repeat clicks are instant
-# and no visitor's own text is ever kept. Keep in sync with static/index.html.
+# Only these exact built-in examples are cached. Visitor-entered text is never cached.
 EXAMPLES = {
     "Build a modern website quickly.",
     "We need a modern marketing website for our design studio. It should show our portfolio, a services page, and a contact form. We want it to look premium and work well on phones. Timeline is about six weeks. We have not decided on a CMS yet.",
@@ -47,7 +51,11 @@ _lock = threading.Lock()
 
 
 def _rate_limited():
-    ip = (request.headers.get("X-Forwarded-For", "").split(",")[0].strip() or request.remote_addr or "?")
+    ip = (
+        request.headers.get("X-Forwarded-For", "").split(",")[0].strip()
+        or request.remote_addr
+        or "?"
+    )
     now = time.time()
     with _lock:
         q = _hits[ip]
@@ -56,13 +64,25 @@ def _rate_limited():
         if len(q) >= RATE_LIMIT:
             return True
         q.append(now)
-        return False
+    return False
+
+
+def _effective_confirmed(brief):
+    """Count confirmed fields, excluding values held because of an unresolved conflict."""
+    return sum(
+        1
+        for item in (brief or [])
+        if isinstance(item, dict)
+        and item.get("status") == "confirmed"
+        and not item.get("pending_conflict")
+    )
 
 
 def run_analysis(text):
     start = time.perf_counter()
     raw = analyze_review(text)
     result = verify_analysis(raw, text)
+    result["checklist"] = dedupe_checklist(result.get("checklist"))
     result["source_text"] = text
     result["analysis_time"] = round(time.perf_counter() - start, 2)
     return result
@@ -88,8 +108,10 @@ def health():
 
 @app.post("/review")
 def review():
-    data = request.get_json(silent=True) or {}
-    text = (data.get("text") or "").strip()
+    data = request.get_json(silent=True)
+    data = data if isinstance(data, dict) else {}
+    text = data.get("text")
+    text = text.strip() if isinstance(text, str) else ""
 
     if not text:
         return jsonify(error="Please paste a project request."), 400
@@ -109,6 +131,7 @@ def review():
     except ReviewError as e:
         return jsonify(error=e.message), e.status
     except Exception:
+        # Never log request bodies — they may contain confidential client text.
         app.logger.exception("Analysis failed")
         return jsonify(error="Analysis failed. Please try again."), 502
 
@@ -119,11 +142,20 @@ def review():
 
 @app.post("/update")
 def update():
-    data = request.get_json(silent=True) or {}
-    source = (data.get("source_text") or data.get("original") or "").strip()
-    reply = (data.get("reply") or "").strip()
-    previous_brief = data.get("previous_brief") or []
-    previous_claims = data.get("previous_claims") or []
+    data = request.get_json(silent=True)
+    data = data if isinstance(data, dict) else {}
+
+    def _s(v):
+        return v.strip() if isinstance(v, str) else ""
+
+    def _l(v):
+        return [x for x in v if isinstance(x, dict)] if isinstance(v, list) else []
+
+    source = _s(data.get("source_text") or data.get("original"))
+    reply = _s(data.get("reply"))
+    previous_brief = _l(data.get("previous_brief"))
+    previous_claims = _l(data.get("previous_claims"))
+    previous_alerts = _l(data.get("previous_alerts"))
 
     if not source or not reply:
         return jsonify(error="Original request and client reply are required."), 400
@@ -142,27 +174,58 @@ def update():
     except ReviewError as e:
         return jsonify(error=e.message), e.status
     except Exception:
+        # Never log source text or client replies.
         app.logger.exception("Client reply analysis failed")
         return jsonify(error="Reply analysis failed. Please try again."), 502
 
     result["claims"] = merge_claims(previous_claims, result["claims"], combined)
-    result["checklist"] = build_checklist(result["brief"], result["claims"])
+    # Carry unresolved conflicts across reply turns until the builder explicitly chooses.
+    pending_previous_alerts = [
+        a for a in previous_alerts
+        if isinstance(a, dict) and (a.get("pending") or a.get("needs_choice"))
+    ]
+    alerts = merge_alerts(
+        pending_previous_alerts,
+        result.get("alerts"),
+        detect_reply_alerts(previous_brief, result["brief"]),
+    )
+    change_log = diff_briefs(previous_brief, result["brief"])
+    change_log = drop_repeated_conflicts(change_log, previous_brief)
+    result["brief"], result["alerts"] = hold_contradicted_fields(
+        previous_brief, result["brief"], alerts
+    )
+    result["claims"] = reconcile_claims(result["claims"], result["brief"])
+
+    turn = reply_turn_number(combined)
+    result["reply_turn"] = turn
+    result["change_log"] = stamp_change_log(
+        change_log, turn, reply, previous_brief, result["brief"]
+    )
+
+    # Rebuild derived data after contradiction handling. A field held at its earlier
+    # value is still disputed, so it must not count as confirmed until the user chooses.
+    result["checklist"] = dedupe_checklist(build_checklist(result["brief"], result["claims"]))
     result["vague_terms"] = find_vague_terms(combined)
-    result["alerts"] = merge_alerts(result.get("alerts"), detect_reply_alerts(previous_brief, result["brief"]))
-    result["change_log"] = diff_briefs(previous_brief, result["brief"])
     down = sum(1 for c in result["claims"] if c.get("downgraded")) + sum(
         1 for b in result["brief"] if b.get("suggestion")
     )
-    result["readiness_breakdown"] = readiness_breakdown(
+    bd = readiness_breakdown(
         result["brief"], result["claims"], result["vague_terms"], down
     )
-    bd = result["readiness_breakdown"]
+    confirmed = _effective_confirmed(result["brief"])
+    total = len(result["brief"])
+
+    result["readiness"] = round(100 * confirmed / total) if total else 0
+    result["readiness_breakdown"] = bd
+    result["stats"] = result.get("stats") or {}
     result["stats"]["checked"] = len(result["claims"])
     result["stats"]["downgraded"] = down
     result["stats"]["vague"] = len(result["vague_terms"])
     result["stats"]["missing"] = bd["missing_count"]
     result["stats"]["tbc_fields"] = bd["tbc_count"]
-    result["stats"]["confirmed_fields"] = sum(1 for b in result["brief"] if b.get("status") == "confirmed")
+    result["stats"]["pending_conflicts"] = bd["pending_conflict_count"]
+    result["stats"]["confirmed_fields"] = confirmed
+    result["stats"]["total_fields"] = total
     result["source_text"] = combined
     result["analysis_time"] = round(time.perf_counter() - start, 2)
     return jsonify(result)
@@ -170,6 +233,6 @@ def update():
 
 if __name__ == "__main__":
     debug = os.getenv("FLASK_DEBUG", "").strip().lower() in {"1", "true", "yes"}
-    # 5050 avoids macOS AirPlay Receiver, which occupies port 5000.
+    # 5050 avoids macOS AirPlay Receiver, which may use port 5000.
     port = int(os.getenv("PORT", "5050"))
     app.run(host="0.0.0.0", debug=debug, port=port)

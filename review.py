@@ -71,7 +71,7 @@ claims: 5 to 8 items. label:
 - unclear: the client said it, but it is vague or subjective (modern, simple, ASAP, like Uber), or two statements clash. quote = the exact vague phrase. If two statements clash, start the note with "Conflict:".
 - missing: important information that is absent. quote = "".
 category: one of goal, audience, scope, deliverables, platform, timeline, budget, design, success. note: at most 15 words.
-questions: 4, most important first (priority 1 = most important). Short and answerable by a non-technical client. why: one short reason this blocks kickoff. options: 2 or 3 realistic quick-pick answers.
+questions: one for each important gap, at least 4 and at most 8, most important first (priority 1 = most important). Short and answerable by a non-technical client. why: one short reason this blocks kickoff. options: 2 or 3 realistic quick-pick answers.
 brief: exactly one entry per field in this list: """ + _FIELD_LIST + """.
 If the client stated it clearly: status confirmed, value = restatement in at most 12 words, quote = exact words from the text.
 Otherwise: status tbc, value "To be confirmed", quote "". Never invent facts.
@@ -163,7 +163,7 @@ def _call(system, user_text, max_tokens):
 
 
 def analyze_review(text):
-    return _call(REVIEW_SYSTEM, "CLIENT TEXT:\n\n" + text, 2400)
+    return _call(REVIEW_SYSTEM, "CLIENT TEXT:\n\n" + text, 3400)
 
 
 def analyze_update(source_text, reply, previous_brief):

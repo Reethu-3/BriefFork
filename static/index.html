@@ -64,7 +64,14 @@ body{background:#01030C;color:#F1F5F9;font-family:Inter,sans-serif;min-height:10
 .answer-box{width:100%;margin-top:12px;background:rgba(2,5,20,.7);border:1px solid rgba(99,130,220,.28);border-radius:12px;color:#F1F5F9;padding:10px 12px;outline:none;resize:vertical;min-height:64px;font-size:13px;line-height:1.55}
 .answer-box:focus{border-color:#818CF8;box-shadow:0 0 0 2px rgba(129,140,248,.15)}
 .answer-box::placeholder{color:#64748B}
-.change-row{border:1px solid rgba(99,130,220,.14);border-radius:12px;padding:16px 18px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:flex-start}
+.change-row{width:100%;min-width:0;border:1px solid rgba(99,130,220,.18);border-radius:14px;padding:16px 18px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:start;background:linear-gradient(135deg,rgba(10,18,40,.72),rgba(4,9,22,.62));transition:border-color .18s,background .18s}
+.change-row:hover{border-color:rgba(56,189,248,.38);background:linear-gradient(135deg,rgba(13,27,56,.82),rgba(5,11,27,.76))}
+.change-row>div{min-width:0;overflow-wrap:anywhere}
+.change-row>span{display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(129,140,248,.2);background:rgba(49,46,129,.2);color:#C7D2FE;border-radius:999px;padding:5px 9px;font:500 10px/1.2 "JetBrains Mono",monospace;white-space:nowrap}
+#change-log{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;width:100%;min-width:0}
+.change-log-panel{width:100%;min-width:0}
+.questions-layout{width:100%;min-width:0}
+@media(min-width:1024px){.questions-layout{grid-template-columns:minmax(0,1fr)}}
 .brief-field{border:1px solid #263657;border-radius:10px;background:rgba(2,5,13,.55);padding:13px;margin-bottom:10px}
 .brief-field [contenteditable=true]{outline:none;min-height:24px}
 .brief-field [contenteditable=true]:focus{box-shadow:0 1px 0 #38BDF8}
@@ -104,6 +111,14 @@ body{background:#01030C;color:#F1F5F9;font-family:Inter,sans-serif;min-height:10
 .orb-c{width:240px;height:200px;right:20%;top:20px;background:#60A5FA;opacity:.18}
 .back-btn{width:36px;height:36px;border-radius:10px;border:1px solid rgba(96,165,250,.28);background:rgba(8,16,40,.7);color:#93C5FD;display:inline-flex;align-items:center;justify-content:center}
 .back-btn:hover{border-color:#38BDF8;color:#fff}
+.skip-link{position:absolute;left:-999px;top:8px;z-index:80;background:#132042;color:#E0F2FE;padding:8px 12px;border-radius:8px}
+.skip-link:focus{left:12px}
+button:focus-visible,a:focus-visible,textarea:focus-visible,input:focus-visible,[contenteditable]:focus-visible{
+  outline:2px solid #38BDF8;outline-offset:2px
+}
+.choice-btn{border-radius:8px;padding:6px 10px;font-size:11px;font-weight:600;border:1px solid rgba(251,191,36,.4);background:rgba(20,16,8,.6);color:#FDE68A;cursor:pointer}
+.choice-btn:hover{border-color:#FBBF24;color:#fff}
+.print-only{display:none}
 
 #workbench,#analysis,#questions,#brief{scroll-margin-top:88px}
 #analysis,#questions,#brief{min-height:calc(100vh - 120px);padding-bottom:56px}
@@ -115,17 +130,293 @@ body{background:#01030C;color:#F1F5F9;font-family:Inter,sans-serif;min-height:10
   .mobile-stack{flex-direction:column;align-items:stretch}
   .hero-title{font-size:32px!important;line-height:1.12!important}
   #ai-status-pill #status-text{display:none}
-  #key-decision-meter{grid-template-columns:repeat(5,minmax(0,1fr))}
 }
 @media print{
-  .cosmic-bg,header,.scroll-cue,#workbench,#error-box,.btn-primary,#triage-filters,#copy-brief-btn,#download-brief-btn,#print-brief-btn,#save-snapshot-btn,#copy-questions-btn,#copy-client-message-btn,#goto-questions-btn,#show-all-btn,#reply-loop,#toast{display:none!important}
-  #analysis,#questions,#brief{display:block!important;min-height:auto;padding:12px 0}
+  .cosmic-bg,header,.scroll-cue,#workbench,#error-box,.btn-primary,#triage-filters,#copy-brief-btn,#download-brief-btn,#print-brief-btn,#save-snapshot-btn,#copy-questions-btn,#copy-client-message-btn,#goto-questions-btn,#show-all-btn,#reply-loop,#toast,.skip-link,nav,#questions,#analysis{display:none!important}
+  #brief{display:none!important}
+  #print-pack{display:block!important;color:#111;background:#fff;padding:24px;max-width:800px;margin:0 auto}
   body{background:#fff!important;color:#111!important}
-  .glass,.req-row,.brief-field,.question-card{background:#fff!important;border-color:#ccc!important;box-shadow:none!important;color:#111!important}
+  .print-section{margin:18px 0;page-break-inside:avoid}
+  .print-section h2{font-size:16px;margin:0 0 8px;border-bottom:1px solid #ccc;padding-bottom:4px}
+  .print-meta{font-size:12px;color:#333;margin:4px 0}
 }
+
+/* --- Readability and decision-meter layout fixes --- */
+#telemetry-strip > .glass { min-width: 0; }
+#decision-mix,
+#kickoff-gate-analysis,
+#kickoff-gate-brief,
+#readiness-breakdown { min-width: 0; overflow-wrap: anywhere; word-break: normal; }
+#decision-mix { line-height: 1.55; }
+#kickoff-gate-analysis,
+#kickoff-gate-brief { line-height: 1.55; }
+#key-decision-meter {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  align-items: stretch;
+}
+#key-decision-meter .decision-meter-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 68px;
+  padding: 10px 8px;
+  border-radius: 10px;
+  text-align: center;
+}
+#key-decision-meter .decision-meter-label {
+  display: block;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  line-height: 1.3;
+  letter-spacing: .045em;
+  font-size: 10px;
+}
+#key-decision-meter .decision-meter-status {
+  display: block;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+  font-size: 11px;
+}
+#readiness-breakdown ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#readiness-breakdown li { min-width: 0; overflow-wrap: anywhere; line-height: 1.5; }
+@media (max-width: 380px) {
+  #key-decision-meter { grid-template-columns: minmax(0, 1fr); }
+  #readiness-breakdown ul { grid-template-columns: minmax(0, 1fr); }
+}
+
+
+/* --- Balanced analysis workspace: full-width evidence and responsive signal cards --- */
+.analysis-results { min-width: 0; }
+.claims-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  align-items: stretch;
+  min-width: 0;
+}
+.claims-grid > :not([hidden]) ~ :not([hidden]) { margin-top: 0; }
+.claims-grid > .req-row {
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 15px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  overflow-wrap: anywhere;
+}
+.claims-grid .req-row > div:first-child { align-items: flex-start; }
+.claims-grid .req-row > div:first-child > span:last-child {
+  min-width: 0;
+  max-width: 58%;
+  text-align: right;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+.claims-grid .req-row p { overflow-wrap: anywhere; }
+.claims-grid > p { grid-column: 1 / -1; }
+.evidence-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 270px;
+  gap: 14px;
+  align-items: stretch;
+  min-width: 0;
+}
+#evidence-text { min-width: 0; max-height: 300px; }
+.evidence-live-tag {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid rgba(56,189,248,.24);
+  border-radius: 999px;
+  background: rgba(8,47,73,.34);
+  color: #7DD3FC;
+  padding: 5px 9px;
+  font: 600 10px/1.2 "JetBrains Mono", monospace;
+  letter-spacing: .08em;
+}
+.evidence-guide {
+  border: 1px solid rgba(99,130,220,.16);
+  border-radius: 12px;
+  background: rgba(2,5,13,.38);
+  padding: 15px;
+  min-width: 0;
+}
+.evidence-key-row { display: flex; align-items: flex-start; gap: 9px; margin: 10px 0; min-width: 0; }
+.evidence-key-row strong { display: block; color: #E2E8F0; font-size: 12px; font-weight: 600; }
+.evidence-key-row p { color: #94A3B8; font-size: 11px; line-height: 1.5; margin-top: 2px; }
+.evidence-key-dot { width: 9px; height: 9px; border-radius: 999px; flex: 0 0 9px; margin-top: 4px; }
+.dot-confirmed { background: #34D399; box-shadow: 0 0 0 4px rgba(52,211,153,.10); }
+.dot-unclear { background: #FBBF24; box-shadow: 0 0 0 4px rgba(251,191,36,.10); }
+.dot-missing { background: #F87171; box-shadow: 0 0 0 4px rgba(248,113,113,.10); }
+.evidence-guide-note {
+  border-top: 1px solid rgba(99,130,220,.15);
+  margin-top: 13px;
+  padding-top: 12px;
+  color: #7C8CA8;
+  font-size: 11px;
+  line-height: 1.55;
+}
+@media (max-width: 1050px) {
+  .claims-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+  .claims-grid { grid-template-columns: minmax(0, 1fr); }
+  .evidence-layout { grid-template-columns: minmax(0, 1fr); }
+  .evidence-guide { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 4px 12px; }
+  .evidence-guide .section-kicker, .evidence-guide-note { grid-column: 1 / -1; }
+}
+
+
+/* ===== BriefFork v3 upgrade (safe build) ===== */
+main{position:relative;z-index:10}
+:root{--ink:#02040D;--line:rgba(148,163,255,.14);--glow:56,189,248;--r:18px}
+body{background:var(--ink);letter-spacing:-.005em;-webkit-font-smoothing:antialiased}
+.cosmic-bg{background:
+  radial-gradient(60% 50% at 85% -5%,rgba(37,99,235,.38),transparent 60%),
+  radial-gradient(40% 40% at 8% 8%,rgba(124,58,237,.22),transparent 60%),
+  radial-gradient(50% 40% at 50% 110%,rgba(14,165,233,.14),transparent 60%),
+  linear-gradient(180deg,#02040D,#050A1A 55%,#02040D)}
+
+/* header: floating glass bar */
+header.sticky{background:rgba(2,4,13,.6)!important;border-bottom:1px solid var(--line)!important;}
+.nav-link{transition:all .2s;font-weight:600;letter-spacing:.01em}
+.nav-link.active{background:linear-gradient(180deg,rgba(56,189,248,.18),rgba(37,99,235,.12));box-shadow:inset 0 0 0 1px rgba(56,189,248,.35)}
+.nav-link.active::after{display:none}
+
+/* hero */
+.hero-title{font-size:clamp(34px,6vw,64px)!important;line-height:1.04!important;letter-spacing:-.045em!important}
+.hero-title span{background-size:200% auto;animation:sheen 6s linear infinite;
+  background-image:linear-gradient(90deg,#38BDF8,#818CF8,#34D399,#38BDF8)}
+@keyframes sheen{to{background-position:200% center}}
+.composer{border-radius:22px!important;border:1px solid transparent!important;
+  background:linear-gradient(rgba(7,12,32,.82),rgba(7,12,32,.82)) padding-box,
+  linear-gradient(135deg,rgba(56,189,248,.55),rgba(124,58,237,.35) 50%,rgba(52,211,153,.4)) border-box!important;
+  box-shadow:0 30px 90px -30px rgba(37,99,235,.55)!important}
+.composer:focus-within{box-shadow:0 30px 110px -26px rgba(56,189,248,.6)!important}
+.example-chip{transition:transform .18s,border-color .18s,background .18s}
+.example-chip:hover{transform:translateY(-2px)}
+
+/* cards */
+.glass{border:1px solid var(--line)!important;border-radius:var(--r)!important;
+  background:linear-gradient(180deg,rgba(14,22,50,.62),rgba(5,9,24,.72))!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 24px 70px -28px rgba(0,0,0,.8)!important;transition:border-color .25s,transform .25s}
+#telemetry-strip>.glass:hover{border-color:rgba(var(--glow),.4)!important;transform:translateY(-2px)}
+#readiness-value{font-size:44px!important;background:linear-gradient(135deg,#fff,#7DD3FC);-webkit-background-clip:text;background-clip:text;color:transparent}
+.progress-track{height:8px;background:rgba(148,163,255,.12)}
+.progress-fill{position:relative;box-shadow:0 0 18px rgba(var(--glow),.6);transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.progress-fill::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);transform:translateX(-100%);animation:shimmer 2.4s infinite}
+@keyframes shimmer{to{transform:translateX(100%)}}
+
+/* requirement cards: status accent rail */
+.req-row{position:relative;border-radius:14px;overflow:hidden;padding-left:19px!important;transition:transform .2s,border-color .2s,box-shadow .2s}
+.req-row::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:#475569}
+.req-row:has(.pill-confirmed)::before{background:linear-gradient(#34D399,#059669);box-shadow:0 0 14px #34D399}
+.req-row:has(.pill-unclear)::before{background:linear-gradient(#FBBF24,#D97706);box-shadow:0 0 14px #FBBF24}
+.req-row:has(.pill-missing)::before{background:linear-gradient(#F87171,#DC2626);box-shadow:0 0 14px #F87171}
+.req-row:hover{transform:translateY(-3px)}
+.brief-field{position:relative;border-radius:14px;border-color:var(--line);transition:border-color .2s}
+.brief-field:focus-within{border-color:rgba(var(--glow),.55);box-shadow:0 0 0 3px rgba(var(--glow),.1)}
+.question-card{border-radius:16px;transition:border-color .2s,transform .2s}
+.question-card:hover{border-color:rgba(129,140,248,.45);transform:translateX(3px)}
+.decision-meter-card{transition:transform .2s}.decision-meter-card:hover{transform:scale(1.03)}
+
+/* buttons */
+.btn-primary{position:relative;overflow:hidden;border-radius:14px!important;font-weight:700;letter-spacing:.01em;
+  background:linear-gradient(110deg,#2563EB,#38BDF8 55%,#818CF8);background-size:180% auto;transition:all .25s}
+.btn-primary:hover{background-position:right center;box-shadow:0 0 38px rgba(var(--glow),.5)}
+.btn-primary:active{transform:scale(.98)}
+.pill-confirmed{box-shadow:0 0 16px rgba(52,211,153,.18)}
+
+/* section entrance + scroll polish */
+#analysis,#questions,#brief{animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+.claims-grid>.req-row{animation:rise .5s both}
+.claims-grid>.req-row:nth-child(2){animation-delay:.05s}.claims-grid>.req-row:nth-child(3){animation-delay:.1s}
+.claims-grid>.req-row:nth-child(4){animation-delay:.15s}.claims-grid>.req-row:nth-child(5){animation-delay:.2s}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:rgba(129,140,248,.25);border-radius:9px}
+::selection{background:rgba(56,189,248,.35)}
+.ev-hl{transition:outline .15s,background .15s}
+.toast{border-radius:14px;background:rgba(13,22,46,.9)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+
+/* ===== guided journey: how-it-works strip, answered cards, floating progress dock ===== */
+.how-strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:18px}
+.how-step{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:rgba(8,14,32,.5)}
+.how-num{flex:0 0 26px;height:26px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font:700 12px "JetBrains Mono",monospace;color:#7DD3FC;background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.35)}
+.how-step strong{display:block;font-size:13px;color:#E2E8F0}
+.how-step p{font-size:11px;line-height:1.45;color:#94A3B8;margin-top:2px}
+@media(max-width:900px){.how-strip{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.how-strip{grid-template-columns:minmax(0,1fr)}}
+
+.question-card{position:relative}
+.question-card.answered{border-color:rgba(52,211,153,.5);background:rgba(6,40,32,.35)}
+.question-card.answered::after{content:"\2713  Answered";position:absolute;top:12px;right:14px;font:600 10px "JetBrains Mono",monospace;color:#6EE7B7}
+.question-card.answered h3{padding-right:84px}
+
+#questions{padding-bottom:130px}
+.qa-dock{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;width:min(700px,calc(100vw - 24px));display:flex;align-items:center;gap:14px;padding:12px 14px 12px 18px;border-radius:18px;border:1px solid rgba(56,189,248,.4);background:rgba(8,14,34,.95);box-shadow:0 20px 60px -10px rgba(0,0,0,.8);transition:opacity .25s,transform .25s}
+.qa-dock-hidden{opacity:0;pointer-events:none;transform:translate(-50%,20px)}
+.qa-dock-info{flex:1;min-width:0}
+.qa-dock-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin-bottom:7px}
+.qa-dock-top strong{font-size:13px;color:#F1F5F9;white-space:nowrap}
+.qa-dock-top span{font-size:11px;color:#B8C4D6;line-height:1.4}
+.qa-dock .btn-primary{flex:0 0 auto;padding:10px 16px;font-size:13px;color:#fff;white-space:nowrap}
+@media(max-width:560px){.qa-dock{flex-direction:column;align-items:stretch;gap:10px}.qa-dock .btn-primary{width:100%}}
+@media print{.qa-dock{display:none!important}}
+
+
+/* ===== v4: fixed navbar, scroll progress, layout fixes, ready glow ===== */
+header.sticky{position:fixed!important;top:0;left:0;right:0;z-index:50}
+body{padding-top:64px}
+#scroll-progress{position:absolute;left:0;bottom:-1px;height:2px;width:0;background:linear-gradient(90deg,#38BDF8,#818CF8,#34D399);box-shadow:0 0 12px rgba(56,189,248,.7)}
+#telemetry-strip{align-items:start}
+#key-decision-meter{grid-template-columns:repeat(auto-fit,minmax(148px,1fr))}
+#key-decision-meter .decision-meter-label{font-size:9.5px;letter-spacing:.03em}
+.ready-glow{box-shadow:0 0 0 1px rgba(52,211,153,.45),0 0 30px rgba(52,211,153,.25);animation:readyPulse 2.4s ease-in-out infinite}
+@keyframes readyPulse{50%{box-shadow:0 0 0 1px rgba(52,211,153,.7),0 0 46px rgba(52,211,153,.4)}}
+
+.question-card.qa-later{display:none}
+.qa-later-note{font-size:12px;color:#94A3B8;margin-top:14px;padding:10px 14px;border:1px dashed rgba(129,140,248,.35);border-radius:12px;text-align:center}
+
+
+/* ===== v5: real buttons with icons, fuller surfaces, no inner scroll trap on evidence ===== */
+#evidence-text{max-height:none!important;overflow:visible!important}
+
+#save-snapshot-btn,#copy-brief-btn,#download-brief-btn,#print-brief-btn,#copy-questions-btn,#copy-client-message-btn{display:inline-flex;align-items:center;gap:8px;padding:10px 16px!important;border-radius:12px!important;font-size:13px!important;font-weight:600;cursor:pointer;transition:transform .15s,box-shadow .2s,filter .15s}
+#save-snapshot-btn::before,#copy-brief-btn::before,#download-brief-btn::before,#print-brief-btn::before,#copy-questions-btn::before,#copy-client-message-btn::before{content:"";width:16px;height:16px;flex:0 0 16px;background:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+#save-snapshot-btn:hover,#copy-brief-btn:hover,#download-brief-btn:hover,#print-brief-btn:hover,#copy-questions-btn:hover,#copy-client-message-btn:hover{transform:translateY(-2px);filter:brightness(1.12)}
+#save-snapshot-btn:active,#copy-brief-btn:active,#download-brief-btn:active,#print-brief-btn:active{transform:scale(.97)}
+#copy-brief-btn{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9' y='9' width='13' height='13' rx='2'/%3E%3Cpath d='M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1'/%3E%3C/svg%3E");background:linear-gradient(110deg,#2563EB,#38BDF8)!important;color:#fff!important;border:0!important;box-shadow:0 8px 24px -8px rgba(56,189,248,.8)}
+#print-brief-btn{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z'/%3E%3Cpath d='M14 2v6h6'/%3E%3C/svg%3E");background:linear-gradient(110deg,#7C3AED,#818CF8)!important;color:#fff!important;border:0!important;box-shadow:0 8px 24px -8px rgba(124,58,237,.8)}
+#download-brief-btn{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'/%3E%3Cpath d='M7 10l5 5 5-5'/%3E%3Cpath d='M12 15V3'/%3E%3C/svg%3E");background:rgba(16,185,129,.16)!important;color:#6EE7B7!important;border:1px solid rgba(52,211,153,.55)!important}
+#save-snapshot-btn{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z'/%3E%3C/svg%3E");background:rgba(56,189,248,.12)!important;color:#7DD3FC!important;border:1px solid rgba(56,189,248,.45)!important}
+#copy-questions-btn,#copy-client-message-btn{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9' y='9' width='13' height='13' rx='2'/%3E%3Cpath d='M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1'/%3E%3C/svg%3E");background:rgba(56,189,248,.12)!important;color:#7DD3FC!important;border:1px solid rgba(56,189,248,.45)!important}
+
+.brief-field{background:linear-gradient(180deg,rgba(16,26,58,.6),rgba(6,11,28,.7))}
+#checklist label{background:rgba(12,20,46,.55)}
+.pill-confirmed{background:rgba(16,185,129,.22)}
+.pill-unclear{background:rgba(245,158,11,.2)}
+.pill-missing{background:rgba(239,68,68,.2)}
+
+.qa-dock-early{display:inline-block;margin-top:7px;padding:0;background:none;border:0;color:#7DD3FC;font-size:11px;text-decoration:underline;cursor:pointer}
+.qa-dock-early[hidden]{display:none}
 </style>
 </head>
 <body class="antialiased">
+<a class="skip-link" href="#workbench">Skip to workbench</a>
 <div class="cosmic-bg" aria-hidden="true">
   <div class="orb orb-a"></div>
   <div class="orb orb-b"></div>
@@ -160,8 +451,8 @@ body{background:#01030C;color:#F1F5F9;font-family:Inter,sans-serif;min-height:10
         <span class="font-display text-lg font-bold tracking-tight">BriefFork</span>
       </a>
     </div>
-    <nav class="justify-self-center flex items-center gap-0.5 sm:gap-1 rounded-full border border-white/10 bg-black/40 p-1 overflow-x-auto max-w-full min-w-0">
-      <a class="nav-link active" href="#workbench" data-view="workbench">Workbench</a>
+    <nav class="justify-self-center flex items-center gap-0.5 sm:gap-1 rounded-full border border-white/10 bg-black/40 p-1 overflow-x-auto max-w-full min-w-0" aria-label="Workspace sections">
+      <a class="nav-link active" href="#workbench" data-view="workbench" aria-current="page">Workbench</a>
       <a class="nav-link" href="#analysis" data-view="analysis">Analysis</a>
       <a class="nav-link" href="#questions" data-view="questions">Questions</a>
       <a class="nav-link" href="#brief" data-view="brief">Brief Output</a>
@@ -174,7 +465,7 @@ body{background:#01030C;color:#F1F5F9;font-family:Inter,sans-serif;min-height:10
   <section id="workbench" class="pt-8 pb-10">
     <div class="max-w-3xl">
       <div class="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] text-sky-200 mb-6">
-        <span class="text-sky-300">✦</span> AI Scope Intelligence +
+        <span class="text-sky-300">✦</span> PROJECT BRIEF INTELLIGENCE
       </div>
       <h1 class="font-display hero-title text-[52px] leading-[1.08] font-bold tracking-[-1.8px]">Turn vague ideas<br>into <span class="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 to-blue-400">crystal-clear briefs.</span></h1>
       <p class="text-slate-400 mt-5 max-w-xl text-[15px] leading-7">Paste one client request. Confirmed means the client wrote it. Everything else stays To be confirmed — never guessed.</p>
@@ -214,7 +505,7 @@ body{background:#01030C;color:#F1F5F9;font-family:Inter,sans-serif;min-height:10
     <div class="flex flex-wrap items-end justify-between gap-3">
       <div>
         <div class="section-kicker">02 · Requirement analysis</div>
-        <h2 class="font-display text-2xl font-semibold mt-1">What did the client actually specify?</h2>
+        <h2 class="font-display text-2xl font-semibold mt-1">What is clear — and what still needs a decision?</h2>
         <p id="analysis-summary" class="text-sm text-slate-400 mt-2 max-w-3xl"></p>
       </div>
       <div class="flex flex-wrap gap-3">
@@ -224,10 +515,11 @@ body{background:#01030C;color:#F1F5F9;font-family:Inter,sans-serif;min-height:10
     </div>
     <div class="grid md:grid-cols-3 gap-3" id="telemetry-strip">
       <div class="glass rounded-2xl p-4">
-        <div class="flex items-center justify-between mb-2"><span class="section-kicker">Brief readiness</span><span id="readiness-label" class="text-[11px] text-slate-400">Not analysed yet</span></div>
+        <div class="flex items-center justify-between mb-2"><span class="section-kicker">Field coverage</span><span id="readiness-label" class="text-[11px] text-slate-400">Not analysed yet</span></div>
         <div class="flex items-end justify-between gap-2"><span class="text-3xl font-display font-bold leading-none" id="readiness-value">—</span><span id="readiness-delta" class="hidden text-[11px] font-mono text-emerald-300"></span></div>
         <div class="progress-track mt-3"><div id="readiness-bar" class="progress-fill" style="width:0%"></div></div>
-        <p id="key-decisions" class="text-[11px] text-slate-500 mt-2">Key decisions: not analysed yet</p>
+        <p id="key-decisions" class="text-[11px] text-slate-500 mt-2">Confirmed fields: not analysed yet</p>
+        <p id="decision-mix" class="text-[11px] text-slate-400 mt-1">Confirmed · Unclear · Missing</p>
       </div>
       <div class="glass rounded-2xl p-4">
         <span class="section-kicker">Deterministic grounding</span>
@@ -240,31 +532,59 @@ body{background:#01030C;color:#F1F5F9;font-family:Inter,sans-serif;min-height:10
       <div class="glass rounded-2xl p-4">
         <span class="section-kicker">Kickoff gate</span>
         <div id="kickoff-gate-analysis" class="mt-2 rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-xs text-slate-300">Kickoff gate: not analysed yet</div>
-        <div id="key-decision-meter" class="grid grid-cols-5 gap-1 mt-3"></div>
+        <div id="key-decision-meter" class="mt-3" aria-label="Key decision status"></div>
         <div id="readiness-breakdown" class="mt-2 text-[11px] text-slate-400 leading-5 hidden"></div>
       </div>
     </div>
     <div id="risk-alerts" class="hidden space-y-2"></div>
     <div class="flex flex-wrap items-center gap-2" id="triage-filters">
-      <button data-triage-filter="all" class="filter-btn rounded-full bg-[#132042] text-white px-4 py-2 text-xs" title="Every extracted requirement">All <span class="count" data-count="all">0</span></button>
+      <button data-triage-filter="all" class="filter-btn rounded-full bg-[#132042] text-white px-4 py-2 text-xs" title="Every extracted requirement" aria-pressed="true" type="button">All <span class="count" data-count="all">0</span></button>
       <button data-triage-filter="confirmed" class="filter-btn rounded-full border border-[#263657] text-slate-300 px-4 py-2 text-xs" title="The client said it clearly; the quote is shown">Confirmed <span class="count" data-count="confirmed">0</span></button>
       <button data-triage-filter="unclear" class="filter-btn rounded-full border border-[#263657] text-slate-300 px-4 py-2 text-xs" title="Vague wording — ask what they mean">Unclear <span class="count" data-count="unclear">0</span></button>
       <button data-triage-filter="missing" class="filter-btn rounded-full border border-[#263657] text-slate-300 px-4 py-2 text-xs" title="The request does not settle this; it stays To be confirmed">Missing <span class="count" data-count="missing">0</span></button>
     </div>
-    <div class="grid lg:grid-cols-2 gap-5">
-      <div class="glass rounded-2xl p-5"><div class="flex justify-between items-center mb-4"><h3 class="font-semibold">Requirement signals</h3><span class="text-xs text-slate-500">Click a card to jump to the quote</span></div><div id="vague-terms-box" class="hidden mb-4"></div><div id="claims-list" class="space-y-2"></div></div>
-      <div class="glass rounded-2xl p-5 lg:sticky lg:top-24 self-start"><h3 class="font-semibold mb-2">Source evidence</h3><p class="text-xs text-slate-500 mb-3">Highlights show the exact text supporting a claim. Missing requirements have no source quote.</p><div id="evidence-text" class="text-sm leading-7 text-slate-200 whitespace-pre-wrap rounded-xl bg-[#02050D]/80 border border-[#1b2848] p-4 max-h-[520px] overflow-auto"></div></div>
+    <div class="space-y-5 analysis-results">
+      <div class="glass rounded-2xl p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h3 class="font-semibold text-base">Requirement signals</h3>
+            <p class="text-xs text-slate-500 mt-1">Each card shows what the request says and what still needs clarification.</p>
+          </div>
+          <span class="text-xs text-slate-500">Select any card to locate its source wording</span>
+        </div>
+        <div id="vague-terms-box" class="hidden mb-4"></div>
+        <div id="claims-list" class="claims-grid"></div>
+      </div>
+      <div class="glass rounded-2xl p-5">
+        <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+          <div>
+            <h3 class="font-semibold text-base">Source evidence</h3>
+            <p class="text-xs text-slate-500 mt-1">Highlighted passages show the exact wording behind each finding. Missing items have no supporting quote yet.</p>
+          </div>
+          <span class="evidence-live-tag">LIVE SOURCE</span>
+        </div>
+        <div class="evidence-layout">
+          <div id="evidence-text" class="text-sm leading-7 text-slate-200 whitespace-pre-wrap rounded-xl bg-[#02050D]/80 border border-[#1b2848] p-4 max-h-[300px] overflow-auto"></div>
+          <aside class="evidence-guide" aria-label="Evidence colour guide">
+            <div class="section-kicker mb-3">Evidence key</div>
+            <div class="evidence-key-row"><span class="evidence-key-dot dot-confirmed"></span><div><strong>Confirmed</strong><p>The exact wording appears in the request.</p></div></div>
+            <div class="evidence-key-row"><span class="evidence-key-dot dot-unclear"></span><div><strong>Unclear</strong><p>The wording is vague or needs a decision.</p></div></div>
+            <div class="evidence-key-row"><span class="evidence-key-dot dot-missing"></span><div><strong>Missing</strong><p>The request does not provide this detail.</p></div></div>
+            <div class="evidence-guide-note">Select a requirement card to jump to its supporting passage in the source.</div>
+          </aside>
+        </div>
+      </div>
     </div>
     <div class="scroll-cue"><span>↓</span>Scroll for Q&amp;A</div>
   </section>
 
   <section id="questions" class="hidden-section">
-    <div class="grid lg:grid-cols-12 gap-5 items-start">
-    <div class="lg:col-span-7 glass rounded-2xl p-5 md:p-6">
+    <div class="questions-layout grid grid-cols-1 gap-5 items-start">
+    <div class="min-w-0 glass rounded-2xl p-5 md:p-6">
       <div class="flex flex-wrap items-start justify-between gap-3 mb-5">
         <div>
           <h2 class="font-display text-lg font-semibold">Questions for the client</h2>
-          <p class="text-sm text-slate-400 mt-1">Choose an option to add it to the client reply, or write a custom answer below.</p>
+          <p class="text-sm text-slate-400 mt-1">Choose a quick option or write a short answer. Unanswered items stay open.</p>
         </div>
         <div class="flex flex-wrap gap-2">
           <button id="copy-questions-btn" class="rounded-lg border border-[#263657] bg-[#132042] px-3 py-2 text-xs text-slate-200" type="button">Copy questions</button>
@@ -275,7 +595,7 @@ body{background:#01030C;color:#F1F5F9;font-family:Inter,sans-serif;min-height:10
       <p id="qa-progress-hint" class="text-xs text-slate-500 mt-4">Answer at least one question to unlock the client reply loop.</p>
     </div>
 
-    <div class="lg:col-span-5 lg:sticky lg:top-24 space-y-5 self-start">
+    <div class="min-w-0 space-y-5 self-start">
     <div id="reply-loop" class="glass rounded-2xl p-5 md:p-6 hidden-section">
       <div class="flex items-start gap-3 mb-3">
         <span class="w-8 h-8 rounded-lg bg-violet-600/20 border border-violet-400/20 flex items-center justify-center text-violet-300 shrink-0">↪</span>
@@ -292,14 +612,14 @@ body{background:#01030C;color:#F1F5F9;font-family:Inter,sans-serif;min-height:10
         <button id="sync-brief-btn" class="btn-primary rounded-xl px-4 py-2.5 text-sm font-semibold text-white" type="button">Update project brief</button>
       </div>
     </div>
+    </div>
 
-    <div id="change-log-panel" class="glass rounded-2xl p-5 md:p-6 hidden-section">
+    <div id="change-log-panel" class="change-log-panel glass rounded-2xl p-5 md:p-6 min-w-0 w-full hidden-section">
       <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
         <h2 class="font-display text-lg font-semibold">Change log</h2>
         <span id="change-log-version" class="text-[10px] font-mono tracking-[.14em] text-slate-500 uppercase">Requirement updates</span>
       </div>
-      <div id="change-log" class="space-y-2 text-sm text-slate-400">No client replies have been synced yet.</div>
-    </div>
+      <div id="change-log" class="text-sm text-slate-400">Client replies and field changes will appear here.</div>
     </div>
     </div>
     <div class="scroll-cue"><span>↓</span>Scroll for the project brief</div>
@@ -317,7 +637,7 @@ body{background:#01030C;color:#F1F5F9;font-family:Inter,sans-serif;min-height:10
           <button id="save-snapshot-btn" class="rounded-lg border border-[#263657] bg-[#132042] px-3 py-2 text-xs" type="button">Save version</button>
           <button id="copy-brief-btn" class="rounded-lg border border-[#263657] bg-[#132042] px-3 py-2 text-xs">Copy</button>
           <button id="download-brief-btn" class="rounded-lg border border-[#263657] bg-[#132042] px-3 py-2 text-xs">Download</button>
-          <button id="print-brief-btn" class="rounded-lg border border-[#263657] bg-[#132042] px-3 py-2 text-xs" type="button">Print</button>
+          <button id="print-brief-btn" class="rounded-lg border border-[#263657] bg-[#132042] px-3 py-2 text-xs" type="button">Save PDF</button>
           <span id="brief-status" class="pill pill-unclear">Draft · Review needed</span>
         </div>
       </div>
@@ -333,6 +653,7 @@ body{background:#01030C;color:#F1F5F9;font-family:Inter,sans-serif;min-height:10
   </section>
 </main>
 
+<div id="print-pack" class="print-only" hidden></div>
 <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
 <script>
@@ -344,6 +665,7 @@ body{background:#01030C;color:#F1F5F9;font-family:Inter,sans-serif;min-height:10
     originalRequest: "", currentSource: "", claims: [], brief: [], questions: [],
     alerts: [], changes: [], answers: {}, checklist: [], vagueTerms: [], stats: {},
     breakdown: {}, versions: [], fieldDeltas: {}, prevReadiness: null,
+    changeHistory: [], replyTurn: 0,
     triageFilter: "all", analysed: false, synced: false
   };
   const views = ["workbench", "analysis", "questions", "brief"];
@@ -371,7 +693,12 @@ body{background:#01030C;color:#F1F5F9;font-family:Inter,sans-serif;min-height:10
   };
   let navLock = false;
   function setActiveNav(name) {
-    document.querySelectorAll("nav .nav-link").forEach(n => n.classList.toggle("active", n.dataset.view === name));
+    document.querySelectorAll("nav .nav-link").forEach(n => {
+      const on = n.dataset.view === name;
+      n.classList.toggle("active", on);
+      if (on) n.setAttribute("aria-current", "page");
+      else n.removeAttribute("aria-current");
+    });
   }
   function showWorkbench() {
     $("workbench").classList.remove("hidden-section");
@@ -509,6 +836,8 @@ body{background:#01030C;color:#F1F5F9;font-family:Inter,sans-serif;min-height:10
       state.vagueTerms = Array.isArray(data.vague_terms) ? data.vague_terms : [];
       state.stats = data.stats || {};
       state.changes = [];
+      state.changeHistory = [];
+      state.replyTurn = 0;
       state.answers = {};
       state.synced = false;
       state.versions = [];
@@ -540,7 +869,7 @@ body{background:#01030C;color:#F1F5F9;font-family:Inter,sans-serif;min-height:10
     const readiness = Number(data.readiness);
     $("readiness-value").textContent=Number.isFinite(readiness)?`${readiness}%`:"—";
     $("readiness-bar").style.width=`${Number.isFinite(readiness)?Math.max(0,Math.min(100,readiness)):0}%`;
-    $("readiness-label").textContent=Number.isFinite(readiness)?"Verified quotes only":"Not available";
+    $("readiness-label").textContent=Number.isFinite(readiness)?"Confirmed brief fields":"Not available";
     const deltaEl=$("readiness-delta");
     if (deltaEl) {
       if (state.synced && Number.isFinite(state.prevReadiness) && Number.isFinite(readiness) && readiness !== state.prevReadiness) {
@@ -567,7 +896,7 @@ body{background:#01030C;color:#F1F5F9;font-family:Inter,sans-serif;min-height:10
       note.classList.add("hidden");
       note.textContent = "";
     }
-    renderKeyDecisions(data);
+    renderKeyDecisions();
     renderKickoffGate();
     renderBreakdown();
     renderRiskAlerts();
@@ -580,35 +909,129 @@ body{background:#01030C;color:#F1F5F9;font-family:Inter,sans-serif;min-height:10
     renderChangeLog();
     renderVersions();
   }
+  function isEffectivelyConfirmed(item) {
+    return !!item && item.status === "confirmed" && !item.pending_conflict;
+  }
+  function buildClientBreakdown() {
+    const brief = state.brief || [];
+    const tbcFields = brief.filter(b => b.status !== "confirmed" && !b.pending_conflict);
+    const conflictFields = brief.filter(b => b.pending_conflict);
+    const missing = (state.claims || []).filter(c => c.label === "missing");
+    const vague = state.vagueTerms || [];
+    const down = (state.claims || []).filter(c => c.downgraded).length
+      + brief.filter(b => b.suggestion).length;
+    const blockers = [];
+    if (tbcFields.length) blockers.push(`${tbcFields.length} brief field${tbcFields.length === 1 ? "" : "s"} still To be confirmed`);
+    if (conflictFields.length) blockers.push(`${conflictFields.length} contradiction${conflictFields.length === 1 ? "" : "s"} awaiting your decision`);
+    if (missing.length) blockers.push(`${missing.length} kickoff decision${missing.length === 1 ? "" : "s"} missing`);
+    if (vague.length) blockers.push(`${vague.length} vague term${vague.length === 1 ? "" : "s"} in the wording`);
+    if (down) blockers.push(`${down} unsupported citation${down === 1 ? "" : "s"} downgraded`);
+    const ready = !tbcFields.length && !conflictFields.length && !missing.length;
+    let why = ready
+      ? "All brief fields are confirmed and no unresolved contradictions remain."
+      : "Resolve the remaining items below before work begins.";
+    if (ready && (vague.length || down)) why += " Review the flagged wording before sharing this brief.";
+    return {
+      ready,
+      why_not_ready: why,
+      blockers,
+      tbc_fields: tbcFields.map(b => b.field),
+      tbc_count: tbcFields.length,
+      pending_conflicts: conflictFields.map(b => b.field),
+      pending_conflict_count: conflictFields.length,
+      missing_decisions: missing.map(c => c.note || "Missing decision"),
+      missing_count: missing.length,
+      vague: vague.length,
+      downgraded: down
+    };
+  }
   function renderBreakdown() {
     const box = $("readiness-breakdown");
     if (!box) return;
-    const bd = state.breakdown || {};
-    const stats = state.stats || {};
-    const tbc = Number(bd.tbc_count || stats.tbc_fields || state.brief.filter(b => b.status !== "confirmed").length);
-    const missing = Number(bd.missing_count || stats.missing || state.claims.filter(c => c.label === "missing").length);
-    const vague = Number(bd.vague || stats.vague || (state.vagueTerms || []).length);
-    const down = Number(bd.downgraded || stats.downgraded || 0);
-    const why = bd.why_not_ready || (tbc || missing ? "Work should not start yet — too many fields are still To be confirmed." : "");
-    box.innerHTML = `<p class="text-slate-200 font-medium">${escapeHTML(why)}</p>
-      <ul class="mt-2 grid sm:grid-cols-2 gap-1 text-slate-400">
-        <li>${tbc} To be confirmed field${tbc===1?"":"s"}</li>
-        <li>${missing} missing kickoff decision${missing===1?"":"s"}</li>
-        <li>${vague} vague term${vague===1?"":"s"} flagged</li>
-        <li>${down} invented citation${down===1?"":"s"} downgraded</li>
+    const breakdown = buildClientBreakdown();
+    state.breakdown = breakdown;
+    const tbc = breakdown.tbc_count;
+    const conflicts = breakdown.pending_conflict_count;
+    const missing = breakdown.missing_count;
+    const vague = breakdown.vague;
+    const down = breakdown.downgraded;
+    const countLine = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+    box.innerHTML = `<p class="text-slate-200 font-medium">${escapeHTML(breakdown.why_not_ready)}</p>
+      <ul class="mt-2 grid gap-1 text-slate-400">
+        <li>${countLine(tbc, "field needs confirmation", "fields need confirmation")}</li>
+        <li>${countLine(conflicts, "conflict needs a decision", "conflicts need a decision")}</li>
+        <li>${countLine(missing, "kickoff decision is missing", "kickoff decisions are missing")}</li>
+        <li>${countLine(vague, "vague phrase flagged", "vague phrases flagged")}</li>
+        <li>${countLine(down, "unsupported citation removed", "unsupported citations removed")}</li>
       </ul>`;
+    box.classList.remove("hidden");
   }
+
   function renderRiskAlerts() {
     const box = $("risk-alerts");
     if (!box) return;
     const alerts = state.alerts || [];
     if (!alerts.length) { box.classList.add("hidden"); box.innerHTML = ""; return; }
     box.classList.remove("hidden");
-    box.innerHTML = alerts.map(a => {
+    box.innerHTML = alerts.map((a, i) => {
       const kind = a.type === "scope_change" ? "Scope creep" : "Contradiction";
-      const quotes = (a.earlier_quote || a.new_quote) ? `<p class="mt-1 text-slate-400">${escapeHTML(a.earlier_quote || "Earlier")} → ${escapeHTML(a.new_quote || "")}</p>` : "";
-      return `<div class="rounded-lg border border-amber-400/30 bg-amber-950/35 px-3 py-2 text-amber-100"><span class="font-semibold">${escapeHTML(kind)}</span><p class="mt-1">${escapeHTML(a.message || "")}</p>${quotes}</div>`;
+      const quotes = `<div class="mt-2 grid sm:grid-cols-2 gap-2 text-xs">
+        <p><span class="font-semibold text-slate-200">Earlier:</span> ${escapeHTML(a.earlier_quote || a.before || "—")}</p>
+        <p><span class="font-semibold text-slate-200">New reply:</span> ${escapeHTML(a.new_quote || a.after || "—")}</p>
+      </div>`;
+      const pending = a.pending || a.needs_choice;
+      const choice = pending
+        ? `<p class="mt-2 text-[11px] text-amber-100">BriefFork did not pick a winner. Confirm which requirement is correct.</p>
+           <div class="flex flex-wrap gap-2 mt-2">
+             <button type="button" class="choice-btn" data-resolve="${i}" data-choice="keep">Keep earlier wording</button>
+             <button type="button" class="choice-btn" data-resolve="${i}" data-choice="new">Use the new reply</button>
+           </div>`
+        : (a.resolved_choice ? `<p class="mt-2 text-[11px] text-emerald-200">You confirmed: ${escapeHTML(a.resolved_choice === "new" ? "new reply" : "earlier wording")}.</p>` : "");
+      return `<div class="rounded-lg border border-amber-400/30 bg-amber-950/35 px-3 py-2 text-amber-100" role="alert"><span class="font-semibold">${escapeHTML(kind)}</span><p class="mt-1">${escapeHTML(a.message || "")}</p>${quotes}${choice}</div>`;
     }).join("");
+    box.querySelectorAll("[data-resolve]").forEach(btn => btn.addEventListener("click", () => {
+      resolveConflict(Number(btn.dataset.resolve), btn.dataset.choice);
+    }));
+  }
+  function resolveConflict(index, choice) {
+    const alert = (state.alerts || [])[index];
+    if (!alert || !alert.field) return;
+    const item = (state.brief || []).find(b => b.field === alert.field);
+    const keepEarlier = choice === "keep";
+    if (item) {
+      if (keepEarlier) {
+        item.value = alert.before || item.value;
+        item.quote = alert.earlier_quote || item.quote || "";
+        item.status = "confirmed";
+      } else {
+        item.value = alert.after || item.proposed_value || item.value;
+        item.quote = alert.new_quote || item.proposed_quote || item.quote || "";
+        item.status = "confirmed";
+      }
+      item.pending_conflict = false;
+    }
+    alert.pending = false;
+    alert.needs_choice = false;
+    alert.resolved_choice = keepEarlier ? "keep" : "new";
+    state.changeHistory.push({
+      field: alert.field,
+      kind: "resolved",
+      status_label: "resolved",
+      before: alert.before || alert.earlier_quote || "",
+      after: keepEarlier ? (alert.before || "") : (alert.after || ""),
+      turn: state.replyTurn,
+      reply_excerpt: "Builder chose " + (keepEarlier ? "the earlier wording" : "the new client reply"),
+    });
+    state.fieldDeltas[alert.field] = "CONFIRMED";
+    renderRiskAlerts();
+    renderChangeLog();
+    renderBrief();
+    renderKeyDecisions();
+    renderKickoffGate();
+    renderBreakdown();
+    refreshBriefChrome();
+    renderChecklist();
+    toast(keepEarlier ? "Kept the earlier requirement. The new reply remains in the history." : "Applied the new reply. The earlier wording remains in the history.");
   }
   function renderVagueTerms() {
     const box = $("vague-terms-box");
@@ -620,33 +1043,48 @@ body{background:#01030C;color:#F1F5F9;font-family:Inter,sans-serif;min-height:10
     box.innerHTML = `<p class="text-[11px] uppercase tracking-wide text-amber-200/80 mb-2">Vague terms in the request</p><div class="flex flex-wrap gap-2">${chips}</div>`;
     box.querySelectorAll(".vague-chip").forEach(btn => btn.addEventListener("click", () => pulseEvidence(btn.dataset.start)));
   }
-  function renderKeyDecisions(data={}) {
-    const confirmedFields = Number((data.stats && data.stats.confirmed_fields) || state.brief.filter(b => b.status === "confirmed").length);
-    const totalFields = Number((data.stats && data.stats.total_fields) || 10);
-    $("key-decisions").textContent = `Key decisions: ${confirmedFields} of ${totalFields} brief fields confirmed`;
+  function renderKeyDecisions() {
+    const confirmedFields = state.brief.filter(isEffectivelyConfirmed).length;
+    const totalFields = state.brief.length || 10;
+    $("key-decisions").textContent = `${confirmedFields} of ${totalFields} fields confirmed`;
+    const mix = $("decision-mix");
+    if (mix) {
+      const cN = (state.claims || []).filter(c => c.label === "confirmed").length;
+      const uN = (state.claims || []).filter(c => c.label === "unclear").length;
+      const mN = (state.claims || []).filter(c => c.label === "missing").length;
+      mix.textContent = `${cN} confirmed · ${uN} unclear · ${mN} missing`;
+    }
     const meter = $("key-decision-meter");
     if (!meter) return;
-    const confirmedSet = new Set(state.brief.filter(b => b.status === "confirmed").map(b => b.field));
+    const byField = new Map((state.brief || []).map(b => [b.field, b]));
     meter.innerHTML = KEY_BUCKETS.map(bucket => {
-      const hit = bucket.fields.some(f => confirmedSet.has(f));
-      return `<div class="rounded-lg border px-2 py-2 text-center ${hit ? "border-emerald-400/40 bg-emerald-950/40 text-emerald-200" : "border-white/10 bg-black/30 text-slate-500"}"><div class="text-[10px] font-semibold tracking-wide uppercase">${escapeHTML(bucket.label)}</div><div class="text-[10px] mt-1">${hit ? "Settled" : "To be confirmed"}</div></div>`;
+      const hit = bucket.fields.every(f => isEffectivelyConfirmed(byField.get(f)));
+      const hasConflict = bucket.fields.some(f => byField.get(f)?.pending_conflict);
+      const status = hit ? "Settled" : hasConflict ? "Resolve conflict" : "To be confirmed";
+      return `<div class="decision-meter-card rounded-lg border ${hit ? "border-emerald-400/40 bg-emerald-950/40 text-emerald-200" : hasConflict ? "border-amber-400/40 bg-amber-950/30 text-amber-100" : "border-white/10 bg-black/30 text-slate-400"}"><span class="decision-meter-label font-semibold uppercase">${escapeHTML(bucket.label)}</span><span class="decision-meter-status">${status}</span></div>`;
     }).join("");
   }
   function kickoffBlockers() {
-    return (state.brief || []).filter(b => {
-      if (!KICKOFF_FIELDS.includes(b.field)) return false;
-      const value = String(b.value || "").trim();
-      return b.status !== "confirmed" || !value || value === "To be confirmed";
-    });
+    return (state.brief || []).filter(b =>
+      b.pending_conflict || b.status !== "confirmed" || !String(b.value || "").trim() || b.value === "To be confirmed"
+    );
   }
   function renderKickoffGate() {
+    const breakdown = buildClientBreakdown();
     const blockers = kickoffBlockers();
+    const conflictCount = breakdown.pending_conflict_count;
+    const missingCount = breakdown.missing_count;
     let text;
-    if (!state.analysed) text = "Kickoff gate: not analysed yet";
-    else if (!blockers.length) text = "Ready for Kickoff";
-    else if (blockers.length === 1) text = `1 blocker: ${blockers[0].field}`;
-    else text = `${blockers.length} blockers: ${blockers.map(b => b.field).join(", ")}`;
-    const cls = !state.analysed ? "border-white/10 bg-black/30 text-slate-300" : blockers.length
+    if (!state.analysed) text = "Kickoff status · Not analysed yet";
+    else if (breakdown.ready) text = "Ready for kickoff · No open decisions";
+    else {
+      const parts = [];
+      if (conflictCount) parts.push(`${conflictCount} conflict${conflictCount === 1 ? " needs" : "s need"} a decision`);
+      if (breakdown.tbc_count) parts.push(`${breakdown.tbc_count} field${breakdown.tbc_count === 1 ? "" : "s"} to confirm`);
+      if (missingCount) parts.push(`${missingCount} missing decision${missingCount === 1 ? "" : "s"}`);
+      text = "Not ready for kickoff: " + parts.join(" · ") + ".";
+    }
+    const cls = !state.analysed ? "border-white/10 bg-black/30 text-slate-300" : !breakdown.ready
       ? "border-amber-400/35 bg-amber-950/35 text-amber-100"
       : "border-emerald-400/35 bg-emerald-950/35 text-emerald-100";
     ["kickoff-gate-analysis", "kickoff-gate-brief"].forEach(id => {
@@ -658,6 +1096,7 @@ body{background:#01030C;color:#F1F5F9;font-family:Inter,sans-serif;min-height:10
       el.textContent = text;
     });
   }
+
   function pulseEvidence(start) {
     const mark = start != null && start !== "" ? $("evidence-text").querySelector(`[data-start="${start}"]`) : null;
     if (!mark) return;
@@ -674,7 +1113,7 @@ body{background:#01030C;color:#F1F5F9;font-family:Inter,sans-serif;min-height:10
     const visible=state.claims.filter(c => state.triageFilter==="all" || c.label===state.triageFilter);
     if (!visible.length) { list.innerHTML='<p class="text-sm text-slate-500">No requirements in this category.</p>'; renderEvidence(); return; }
     visible.forEach(c => {
-      const row=document.createElement("div"); row.className="req-row cursor-pointer";
+      const row=document.createElement("div"); row.className="req-row cursor-pointer"; row.tabIndex=0; row.setAttribute("role","button");
       if (Array.isArray(c.span)) row.dataset.spanStart = String(c.span[0]);
       const bucket = CLAIM_BUCKET[(c.category || "").toLowerCase()] || "Requirement";
       const quoteLine = c.quote
@@ -691,6 +1130,7 @@ body{background:#01030C;color:#F1F5F9;font-family:Inter,sans-serif;min-height:10
         pulseEvidence(row.dataset.spanStart);
       };
       row.addEventListener("click", jump);
+      row.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); jump(); } });
       row.addEventListener("mouseenter", jump);
     });
     renderEvidence();
@@ -732,6 +1172,7 @@ body{background:#01030C;color:#F1F5F9;font-family:Inter,sans-serif;min-height:10
       b.classList.toggle("border", !on);
       b.classList.toggle("border-[#263657]", !on);
       b.classList.toggle("text-slate-300", !on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
     });
     renderClaims();
   }
@@ -755,7 +1196,7 @@ body{background:#01030C;color:#F1F5F9;font-family:Inter,sans-serif;min-height:10
   }
   function updateReplyStage() {
     const answered = state.questions.filter((_, i) => String(state.answers[i] || "").trim()).length;
-    const unlocked = answered >= 1;
+    const unlocked = answered >= 1 || state.synced;
     const hint = $("qa-progress-hint");
     if (hint) {
       hint.textContent = unlocked
@@ -765,11 +1206,20 @@ body{background:#01030C;color:#F1F5F9;font-family:Inter,sans-serif;min-height:10
         : `Answer at least one question to unlock the client reply loop. ${answered} of ${state.questions.length} answered.`;
     }
     $("reply-loop").classList.toggle("hidden-section", !unlocked);
-    $("change-log-panel").classList.toggle("hidden-section", !state.synced);
-    if (unlocked) {
+    $("change-log-panel").classList.toggle("hidden-section", !state.synced && !state.changeHistory.length);
+    if (hint && state.synced) {
+      hint.textContent = `Turn ${state.replyTurn || 1} synced. Paste the next client reply below — previous replies stay in the source evidence.`;
+    }
+    if (unlocked && !state.synced) {
       const compiled = compiledReply().slice(0, MAX_INPUT_CHARS);
       $("client-reply-input").value = compiled;
       $("reply-char-count").textContent = `${compiled.length}/${MAX_INPUT_CHARS} characters`;
+    } else if (unlocked && state.synced) {
+      const compiled = compiledReply().slice(0, MAX_INPUT_CHARS);
+      if (compiled) {
+        $("client-reply-input").value = compiled;
+        $("reply-char-count").textContent = `${compiled.length}/${MAX_INPUT_CHARS} characters`;
+      }
     }
   }
   function setAnswer(index, value, keepFocus) {
@@ -823,7 +1273,8 @@ body{background:#01030C;color:#F1F5F9;font-family:Inter,sans-serif;min-height:10
         source_text:state.currentSource || state.originalRequest,
         reply,
         previous_brief:state.brief,
-        previous_claims:state.claims
+        previous_claims:state.claims,
+        previous_alerts:state.alerts
       });
       state.currentSource=data.source_text||`${state.originalRequest}\n\n[CLIENT REPLY]\n${reply}`;
       state.claims=Array.isArray(data.claims)?data.claims:state.claims;
@@ -842,12 +1293,16 @@ body{background:#01030C;color:#F1F5F9;font-family:Inter,sans-serif;min-height:10
       state.vagueTerms=Array.isArray(data.vague_terms)?data.vague_terms:state.vagueTerms;
       state.stats=data.stats||state.stats;
       state.changes=Array.isArray(data.change_log)?data.change_log:[];
+      state.replyTurn = Number(data.reply_turn) || (state.replyTurn + 1);
+      state.changeHistory = (state.changeHistory || []).concat(state.changes);
       if (data.readiness_breakdown) state.breakdown = data.readiness_breakdown;
       state.answers={};
       state.synced=true;
+      if ($("client-reply-input")) $("client-reply-input").value = "";
+      if ($("reply-char-count")) $("reply-char-count").textContent = `0/${MAX_INPUT_CHARS} characters`;
       renderAll(data);
-      pushSnapshot("v" + (state.versions.length + 1) + " · After client reply", state.changes);
-      setStatus("AI Engine · Ready"); toast("Client replies analysed and brief updated.");
+      pushSnapshot("v" + (state.versions.length + 1) + " · After reply " + state.replyTurn, state.changes);
+      setStatus("AI Engine · Ready"); toast("Reply " + state.replyTurn + " analysed. You can paste another reply.");
       showView("questions");
       $("change-log-panel").classList.remove("hidden-section");
       $("change-log-panel").scrollIntoView({behavior:"smooth",block:"start"});
@@ -857,23 +1312,41 @@ body{background:#01030C;color:#F1F5F9;font-family:Inter,sans-serif;min-height:10
 
   function renderChangeLog() { return renderChanges(); }
   function renderChanges() {
-    const box=$("change-log"); box.innerHTML="";
+    const box = $("change-log");
+    box.innerHTML = "";
     const ver = $("change-log-version");
-    if (ver) ver.textContent = state.versions.length ? ("v" + state.versions.length) : "Requirement updates";
-    if(!state.changes.length && !state.alerts.length){box.textContent="No client replies have been synced yet.";return;}
-    state.changes.forEach(c=>{
-      const el=document.createElement("div");el.className="change-row";
-      const note = c.kind==="filled" ? "New requirement identified" : "Requirement changed";
-      el.innerHTML=`<div><div class="text-sm font-semibold text-slate-100">${escapeHTML(c.field)}</div><p class="text-xs text-slate-500 mt-1">${escapeHTML(c.before||"Not previously identified")} → ${escapeHTML(c.after||"")}</p><p class="text-xs text-slate-500 mt-1">${note}</p></div><span class="text-xs text-slate-500 shrink-0">Updated</span>`;
+    if (ver) ver.textContent = state.replyTurn ? ("Latest update · Reply " + state.replyTurn) : "Requirement updates";
+    const history = (state.changeHistory && state.changeHistory.length) ? state.changeHistory : state.changes;
+    if (!history.length && !(state.alerts || []).length) {
+      box.innerHTML = '<p class="rounded-xl border border-dashed border-white/10 px-4 py-5 text-sm text-slate-500">Client replies and field changes will appear here after the first update.</p>';
+      return;
+    }
+    const kindNote = {
+      filled: "Resolved", unresolved: "Still open", contradiction: "Conflict",
+      scope_change: "Scope change", changed: "Modified", resolved: "Decision recorded"
+    };
+    history.forEach(c => {
+      const el = document.createElement("article");
+      el.className = "change-row";
+      const label = kindNote[c.kind] || c.status_label || "Updated";
+      const turn = c.turn ? `Reply ${c.turn}` : "Earlier update";
+      const before = c.before || "Not previously identified";
+      const after = c.after || "No new value recorded";
+      const excerpt = c.reply_excerpt
+        ? `<p class="text-[11px] text-slate-500 mt-2">Client reply: “${escapeHTML(c.reply_excerpt)}”</p>`
+        : "";
+      el.innerHTML = `<div><div class="flex flex-wrap items-center gap-2"><h3 class="text-sm font-semibold text-slate-100">${escapeHTML(c.field || "Requirement")}</h3><span class="text-[10px] uppercase tracking-wide text-slate-400">${escapeHTML(label)}</span></div><p class="text-xs text-slate-300 mt-2 break-words"><span class="text-slate-500">Before:</span> ${escapeHTML(before)}</p><p class="text-xs text-slate-200 mt-1 break-words"><span class="text-slate-500">After:</span> ${escapeHTML(after)}</p>${excerpt}</div><span>${escapeHTML(turn)}</span>`;
       box.appendChild(el);
     });
-    state.alerts.forEach(a=>{
-      const el=document.createElement("div");el.className="change-row";
+    (state.alerts || []).forEach(a => {
+      const el = document.createElement("article");
+      el.className = "change-row";
       const kind = a.type === "scope_change" ? "Scope change" : a.type === "contradiction" ? "Contradiction" : (a.type || "Review alert");
+      const resolved = a.resolved_choice ? `Decision recorded · ${a.resolved_choice === "new" ? "new reply selected" : "earlier wording kept"}` : (a.pending || a.needs_choice ? "Decision needed" : "Review alert");
       const quotes = (a.earlier_quote || a.new_quote)
-        ? `<p class="text-xs text-slate-500 mt-1">${escapeHTML(a.earlier_quote || "Earlier statement")} → ${escapeHTML(a.new_quote || "")}</p>`
+        ? `<p class="text-xs text-slate-300 mt-2 break-words"><span class="text-slate-500">Earlier:</span> ${escapeHTML(a.earlier_quote || "—")}</p><p class="text-xs text-slate-300 mt-1 break-words"><span class="text-slate-500">New:</span> ${escapeHTML(a.new_quote || "—")}</p>`
         : "";
-      el.innerHTML=`<div><div class="text-sm font-semibold text-slate-100">${escapeHTML(kind)}</div><p class="text-xs text-slate-400 mt-1">${escapeHTML(a.message||"")}</p>${quotes}</div><span class="text-xs text-slate-500 shrink-0">Alert</span>`;
+      el.innerHTML = `<div><div class="flex flex-wrap items-center gap-2"><h3 class="text-sm font-semibold text-slate-100">${escapeHTML(kind)}${a.field ? " · " + escapeHTML(a.field) : ""}</h3><span class="text-[10px] uppercase tracking-wide text-amber-200">${escapeHTML(resolved)}</span></div><p class="text-xs text-slate-400 mt-2">${escapeHTML(a.message || "Review this change before starting work.")}</p>${quotes}</div><span>${a.turn ? "Reply " + escapeHTML(String(a.turn)) : "Alert"}</span>`;
       box.appendChild(el);
     });
   }
@@ -953,10 +1426,10 @@ body{background:#01030C;color:#F1F5F9;font-family:Inter,sans-serif;min-height:10
       const edited = item.edited;
       const delta = (state.fieldDeltas || {})[item.field];
       if (delta) field.classList.add("delta-new");
-      const status=item.status==="confirmed"?"pill-confirmed":"pill-unclear";
-      const badge = item.status==="confirmed" ? (edited ? "Confirmed (Edited by builder)" : "Confirmed") : "To be confirmed";
+      const status=item.pending_conflict?"pill-unclear":item.status==="confirmed"?"pill-confirmed":"pill-unclear";
+      const badge = item.pending_conflict ? "Conflict · Decision needed" : item.status==="confirmed" ? (edited ? "Confirmed (Edited by builder)" : "Confirmed") : "To be confirmed";
       const deltaTag = delta ? `<span class="delta-tag">${delta === "CONFIRMED" ? "CONFIRMED" : "UPDATED"}</span>` : "";
-      field.innerHTML=`<div class="flex flex-wrap items-center justify-between gap-2 mb-2"><label class="text-xs font-semibold text-slate-300">${escapeHTML(item.field)}</label><span class="flex items-center gap-2">${deltaTag}<span class="pill ${status}">${badge}</span></span></div><div contenteditable="true" spellcheck="true" data-brief-index="${i}" class="text-sm text-slate-100 leading-6">${escapeHTML(item.value||"To be confirmed")}</div>${item.quote?`<p class="text-[11px] text-slate-500 mt-2">Evidence: “${escapeHTML(item.quote)}”</p>`:""}${item.suggestion?`<p class="text-[11px] text-slate-500 mt-1">Consider: ${escapeHTML(item.suggestion)}</p>`:""}`;
+      field.innerHTML=`<div class="flex flex-wrap items-center justify-between gap-2 mb-2"><label class="text-xs font-semibold text-slate-300">${escapeHTML(item.field)}</label><span class="flex items-center gap-2">${deltaTag}<span class="pill ${status}">${escapeHTML(badge)}</span></span></div><div contenteditable="true" spellcheck="true" data-brief-index="${i}" class="text-sm text-slate-100 leading-6" role="textbox" aria-label="${escapeHTML(item.field)}">${escapeHTML(item.value||"To be confirmed")}</div>${item.quote?`<p class="text-[11px] text-slate-500 mt-2">Evidence: “${escapeHTML(item.quote)}”</p>`:""}${item.suggestion?`<p class="text-[11px] text-slate-500 mt-1">Consider: ${escapeHTML(item.suggestion)}</p>`:""}`;
       doc.appendChild(field);
     });
     doc.querySelectorAll("[data-brief-index]").forEach(el => el.addEventListener("input", () => applyLiveBriefEdit(el)));
@@ -982,32 +1455,80 @@ body{background:#01030C;color:#F1F5F9;font-family:Inter,sans-serif;min-height:10
     }
     refreshBriefChrome();
     renderKickoffGate();
-    renderKeyDecisions(state);
+    renderKeyDecisions();
     renderBreakdown();
   }
   function refreshBriefChrome() {
-    const confirmed=state.brief.filter(x=>x.status==="confirmed").length;
-    $("brief-status").textContent=confirmed===state.brief.length?"Verified details included":"Draft · Review needed";
-    $("brief-status").className=`pill ${confirmed===state.brief.length?"pill-confirmed":"pill-unclear"}`;
+    const confirmed=state.brief.filter(isEffectivelyConfirmed).length;
+    const complete=state.brief.length>0 && confirmed===state.brief.length;
+    $("brief-status").textContent=complete?"All fields confirmed":"Draft · Review needed";
+    $("brief-status").className=`pill ${complete?"pill-confirmed":"pill-unclear"}`;
     const readiness = state.brief.length ? Math.round(100 * confirmed / state.brief.length) : 0;
     $("readiness-value").textContent=`${readiness}%`;
     $("readiness-bar").style.width=`${readiness}%`;
-    $("key-decisions").textContent = `Key decisions: ${confirmed} of ${state.brief.length || 10} brief fields confirmed`;
+    $("key-decisions").textContent = `${confirmed} of ${state.brief.length || 10} fields confirmed`;
     if (state.stats) state.stats.confirmed_fields = confirmed;
+    if (state.stats) state.stats.total_fields = state.brief.length || 10;
+    if (state.stats) state.stats.pending_conflicts = state.brief.filter(b => b.pending_conflict).length;
   }
   function briefMarkdown() {
-    const lines=["# Project Requirements Brief","","Generated by BriefFork","","> AI-assisted draft. Confirmed items cite the client request. Unresolved fields are To be confirmed.","", "## Deliverables checklist", ""];
+    const lines=["# Project Requirements Brief","","Generated by BriefFork","","> AI-assisted draft. Confirmed items cite the client request. Unclear and missing items are not facts. Unresolved fields are To be confirmed.","", `Confirmed fields: ${(state.brief||[]).filter(isEffectivelyConfirmed).length} of ${(state.brief||[]).length || 10}.`,"", "## Deliverables checklist", ""];
     (state.checklist || []).forEach(i => {
       lines.push(`- [${i.status === "confirmed" ? "x" : " "}] ${i.item}`);
     });
-    lines.push("", "## Fields", "");
+    const by = (label) => (state.claims || []).filter(c => c.label === label);
+    lines.push("", "## Confirmed requirements", "");
+    const conf = by("confirmed");
+    if (!conf.length) lines.push("None yet.");
+    conf.forEach(c => lines.push(`- ${c.quote || c.note || "Confirmed"}`));
+    lines.push("", "## Unclear items", "");
+    const unc = by("unclear");
+    if (!unc.length) lines.push("None.");
+    unc.forEach(c => lines.push(`- ${c.quote || c.note || "Unclear"} — not treated as a fact.`));
+    lines.push("", "## Missing information", "");
+    const miss = by("missing");
+    if (!miss.length) lines.push("None.");
+    miss.forEach(c => lines.push(`- ${c.note || "Missing"}`));
+    lines.push("", "## Clarification questions", "");
+    if (!(state.questions || []).length) lines.push("None.");
+    (state.questions || []).forEach((q, i) => lines.push(`${i + 1}. ${q.question}`));
+    lines.push("", "## Brief fields", "");
     document.querySelectorAll("#brief-document .brief-field").forEach(field=>{
       const title=field.querySelector("label")?.textContent||"Requirement";
       const value=field.querySelector('[contenteditable="true"]')?.innerText.trim()||"";
-      const status=field.querySelector(".pill")?.textContent||"";
+      const status=field.querySelector(".pill")?.textContent||(state.brief.find(b=>b.field===title)?.pending_conflict?"Conflict · Decision needed":"");
       lines.push(`## ${title}`,`**Status:** ${status}`,"",value,"");
     });
     return lines.join("\n");
+  }
+  function buildPrintPack() {
+    const pack = $("print-pack");
+    if (!pack) return;
+    const confirmed = (state.brief || []).filter(isEffectivelyConfirmed);
+    const conflicts = (state.brief || []).filter(b => b.pending_conflict);
+    const tbc = (state.brief || []).filter(b => b.status !== "confirmed" && !b.pending_conflict);
+    const by = (label) => (state.claims || []).filter(c => c.label === label);
+    const list = (items, empty, fn) => items.length ? items.map(fn).join("") : `<p class="print-meta">${empty}</p>`;
+    pack.innerHTML = `
+      <h1>BriefFork project brief</h1>
+      <p class="print-meta">AI-assisted draft. Confirmed lines cite the client. Unclear and missing items are not confirmed facts.</p>
+      <p class="print-meta">Confirmed fields: ${confirmed.length} of ${(state.brief || []).length || 10}. Reply turns: ${state.replyTurn || 0}.</p>
+      <div class="print-section"><h2>Confirmed requirements</h2>${list(by("confirmed"), "None yet.", c => `<p>${escapeHTML(c.quote || c.note || "")}</p>`)}</div>
+      <div class="print-section"><h2>Unclear items</h2>${list(by("unclear"), "None.", c => `<p>${escapeHTML(c.quote || c.note || "")} — not a confirmed fact.</p>`)}</div>
+      <div class="print-section"><h2>Missing information</h2>${list(by("missing"), "None.", c => `<p>${escapeHTML(c.note || "Missing")}</p>`)}</div>
+      <div class="print-section"><h2>Clarification questions</h2>${list(state.questions || [], "None.", q => `<p>${escapeHTML(q.question)}</p>`)}</div>
+      <div class="print-section"><h2>Decision status</h2>
+        ${list(confirmed, "No confirmed fields.", b => `<p><strong>${escapeHTML(b.field)}</strong> — Confirmed: ${escapeHTML(b.value || "")}</p>`)}
+        ${list(tbc, "", b => `<p><strong>${escapeHTML(b.field)}</strong> — To be confirmed</p>`)}
+      </div>
+      <div class="print-section"><h2>Contradictions awaiting a decision</h2>
+        ${list(conflicts, "No unresolved field conflicts.", b => `<p><strong>${escapeHTML(b.field)}</strong> — Earlier: ${escapeHTML(b.value || "")}; new reply: ${escapeHTML(b.proposed_value || "Not recorded")}. A choice is still required.</p>`)}
+      </div>
+      <div class="print-section"><h2>Reply and change history</h2>
+        ${list(state.changeHistory || [], "No client replies have been synced.", c => `<p><strong>${escapeHTML(c.field || "Requirement")}</strong> · ${escapeHTML(c.turn ? "Reply " + c.turn : "Update")} · ${escapeHTML(c.status_label || c.kind || "Changed")}<br>Before: ${escapeHTML(c.before || "Not previously identified")}<br>After: ${escapeHTML(c.after || "Not recorded")}<br>${escapeHTML(c.reply_excerpt || "")}</p>`)}
+        ${(state.alerts || []).map(a => `<p><strong>${escapeHTML(a.type || "Alert")}${a.field ? " · " + escapeHTML(a.field) : ""}</strong> — ${escapeHTML(a.message || "")} ${a.resolved_choice ? "(Decision: " + escapeHTML(a.resolved_choice) + ")" : "(Decision pending)"}</p>`).join("")}
+      </div>`;
+    pack.hidden = false;
   }
   $("copy-questions-btn").addEventListener("click", () => {
     const text = questionsMessage();
@@ -1050,7 +1571,11 @@ body{background:#01030C;color:#F1F5F9;font-family:Inter,sans-serif;min-height:10
     const blob=new Blob([briefMarkdown()],{type:"text/markdown;charset=utf-8"});
     const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="brieffork-project-brief.md";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);toast("Brief downloaded.");
   });
-  $("print-brief-btn").addEventListener("click", () => window.print());
+  $("print-brief-btn").addEventListener("click", () => {
+    if (!state.analysed) { toast("Analyse a request first."); return; }
+    buildPrintPack();
+    window.print();
+  });
   $("goto-questions-btn").addEventListener("click", () => showView("questions"));
   $("back-btn").addEventListener("click", () => showView("workbench"));
   $("logo-home").addEventListener("click", e => {
@@ -1065,6 +1590,203 @@ body{background:#01030C;color:#F1F5F9;font-family:Inter,sans-serif;min-height:10
     if (r.ok) setStatus("AI Engine · Ready");
     else setStatus("AI Engine · Offline", false, true);
   }).catch(() => setStatus("AI Engine · Offline", false, true));
+})();
+</script>
+<script>
+/* BriefFork v3 upgrade */
+/* BriefFork v3 upgrade (privacy-safe build): nothing is stored in the browser. */
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+
+  /* 1) Count-up animation on the readiness score */
+  const rv = $("readiness-value");
+  if (rv) {
+    let last = 0, busy = false;
+    new MutationObserver(() => {
+      if (busy) return;
+      const m = /^(\d+)%$/.exec(rv.textContent.trim()); if (!m) return;
+      const to = +m[1], from = last; last = to; if (from === to) return;
+      busy = true; const t0 = performance.now(), D = 800;
+      const step = (t) => {
+        const p = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - p, 3);
+        rv.textContent = Math.round(from + (to - from) * e) + "%";
+        p < 1 ? requestAnimationFrame(step) : (busy = false);
+      };
+      requestAnimationFrame(step);
+    }).observe(rv, { childList: true, characterData: true, subtree: true });
+  }
+
+  /* 2) Ctrl/Cmd+Shift+C copies the client message from the Questions view */
+  document.addEventListener("keydown", (e) => {
+    const btn = $("copy-client-message-btn"), q = $("questions");
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "c" && btn && q && !q.classList.contains("hidden-section")) {
+      e.preventDefault(); btn.click();
+    }
+  });
+
+  /* 3) "How it works" strip so a judge can start with no walkthrough */
+  const composer = document.querySelector("#workbench .composer");
+  if (composer && !$("how-strip")) {
+    const s = document.createElement("div");
+    s.id = "how-strip"; s.className = "how-strip";
+    s.innerHTML = [
+      ["1", "Paste", "the client's message"],
+      ["2", "Review", "confirmed, unclear and missing"],
+      ["3", "Ask", "ranked questions, quick options"],
+      ["4", "Update", "paste the reply, see the change log"],
+      ["5", "Export", "a verified project brief"]
+    ].map(([n, t, d]) => '<div class="how-step"><span class="how-num">' + n + '</span><div><strong>' + t + '</strong><p>' + d + '</p></div></div>').join("");
+    composer.insertAdjacentElement("afterend", s);
+  }
+
+  /* 4) Scroll progress line under the fixed navbar */
+  const hdr = document.querySelector("header");
+  if (hdr && !$("scroll-progress")) {
+    const bar = document.createElement("div");
+    bar.id = "scroll-progress"; hdr.appendChild(bar);
+    let tick = false;
+    const upd = () => {
+      tick = false;
+      const h = document.documentElement.scrollHeight - window.innerHeight;
+      bar.style.width = (h > 0 ? Math.min(100, 100 * window.scrollY / h) : 0) + "%";
+    };
+    window.addEventListener("scroll", () => { if (!tick) { tick = true; requestAnimationFrame(upd); } }, { passive: true });
+    window.addEventListener("resize", upd); upd();
+  }
+
+  /* 5) Glow when the kickoff gate turns ready */
+  const gate = $("kickoff-gate-analysis");
+  if (gate) new MutationObserver(() => {
+    const ok = /^Ready for kickoff/.test(gate.textContent.trim());
+    [gate, $("kickoff-gate-brief")].forEach((el) => el && el.classList.toggle("ready-glow", ok));
+  }).observe(gate, { childList: true, characterData: true, subtree: true });
+
+  /* 6) Floating progress dock: cumulative across rounds, never resets to a smaller total */
+  const qa = $("qa-list"), hint = $("qa-progress-hint"), qsec = $("questions");
+  if (qa && qsec && !$("qa-dock")) {
+    const dock = document.createElement("div");
+    dock.id = "qa-dock"; dock.className = "qa-dock qa-dock-hidden";
+    dock.setAttribute("role", "status"); dock.setAttribute("aria-live", "polite");
+    dock.innerHTML = '<div class="qa-dock-info"><div class="qa-dock-top"><strong id="qa-dock-count"></strong><span id="qa-dock-msg"></span></div><div class="progress-track"><div id="qa-dock-fill" class="progress-fill" style="width:0%"></div></div><button type="button" id="qa-dock-early" class="qa-dock-early" hidden></button></div><button type="button" id="qa-dock-btn" class="btn-primary"></button>';
+    document.body.appendChild(dock);
+    const btn = $("qa-dock-btn"), early = $("qa-dock-early");
+    let inView = !("IntersectionObserver" in window), mode = "sync";
+    const seen = new Map(); /* question text -> answered? (kept across update rounds) */
+    const keyOf = (c) => { const h = c.querySelector("h3"); return h ? h.textContent.replace(/^\s*\d+\.\s*/, "").trim() : ""; };
+    const an = $("analyse-btn"), reqInput = $("client-request-input");
+    if (an) an.addEventListener("click", () => { if (reqInput && reqInput.value.trim()) seen.clear(); });
+
+    const nextOpen = () => Array.from(qa.querySelectorAll(".question-card")).find((c) => !c.classList.contains("qa-later") && !c.classList.contains("answered"));
+    const goNext = () => {
+      const c = nextOpen(); if (!c) return;
+      c.scrollIntoView({ behavior: "smooth", block: "center" });
+      const t = c.querySelector(".answer-box");
+      if (t) setTimeout(() => t.focus({ preventScroll: true }), 400);
+    };
+    const refresh = () => {
+      const cards = Array.from(qa.querySelectorAll(".question-card"));
+      let answered = 0, highOpen = 0, shownOpen = 0, later = 0;
+      cards.forEach((c) => {
+        const t = c.querySelector(".answer-box");
+        const a = !!(t && t.value.trim());
+        c.classList.toggle("answered", a);
+        const k = keyOf(c); if (k) seen.set(k, a);
+        if (a) answered++; else if (c.querySelector(".prio-high")) highOpen++;
+        /* show 4 open questions at a time; the next one appears as you answer */
+        const hide = !a && shownOpen >= 4;
+        if (!a && !hide) shownOpen++;
+        if (hide) later++;
+        c.classList.toggle("qa-later", hide);
+      });
+      let note = $("qa-later-note");
+      if (!note && hint && hint.parentNode) {
+        note = document.createElement("p");
+        note.id = "qa-later-note"; note.className = "qa-later-note";
+        hint.parentNode.insertBefore(note, hint);
+      }
+      if (note) {
+        note.textContent = later ? later + " more question" + (later === 1 ? "" : "s") + " will appear as you answer these." : "";
+        note.style.display = later ? "" : "none";
+      }
+      const left = cards.length - answered;
+      const live = new Set(cards.map(keyOf));
+      Array.from(seen.keys()).forEach((k) => { if (!seen.get(k) && !live.has(k)) seen.delete(k); }); /* server stopped asking it */
+      let done = 0; seen.forEach((v) => { if (v) done++; });
+      const total = seen.size;
+      const conflicts = new Set(Array.from(document.querySelectorAll("#risk-alerts [data-resolve]")).map((b) => b.dataset.resolve)).size;
+      const empty = Array.from(qa.children).find((el) => el.tagName === "P" && /^No client questions/.test(el.textContent));
+      if (empty && total) empty.textContent = "All questions answered. Review the change log, resolve any conflicts, or open the brief.";
+
+      let msg, label, show = true;
+      early.hidden = true;
+      if (cards.length) {
+        btn.disabled = false;
+        if (left) {
+          mode = "next"; label = "Next question \u2192";
+          if (!answered) msg = highOpen ? "Start with the " + highOpen + " high-priority question" + (highOpen === 1 ? "." : "s.") : "Tap an option or type the client's answer.";
+          else msg = (highOpen ? highOpen + " high-priority open. " : "") + left + " left. Answer them all, then update.";
+          if (answered) { early.hidden = false; early.textContent = "or update now with " + answered + " answered"; }
+        } else { mode = "sync"; msg = "All answered. Click Update."; label = "Update project brief \u2192"; }
+      } else if (total) {
+        btn.disabled = false;
+        if (conflicts) { mode = "resolve"; msg = (conflicts === 1 ? "1 conflict needs" : conflicts + " conflicts need") + " your decision before kickoff."; label = "Resolve now"; }
+        else { mode = "brief"; msg = "Nothing left to ask. Review the brief or paste another reply."; label = "View project brief \u2192"; }
+      } else { show = false; msg = ""; label = ""; }
+
+      $("qa-dock-count").textContent = total ? (cards.length && !answered && done === 0 ? "0 of " + total + " answered" : done + " of " + total + " answered") : "";
+      $("qa-dock-msg").textContent = msg;
+      $("qa-dock-fill").style.width = (total ? Math.round(100 * done / total) : 0) + "%";
+      btn.textContent = label;
+      dock.classList.toggle("qa-dock-hidden", !(show && inView));
+    };
+
+    btn.addEventListener("click", () => {
+      if (mode === "next") goNext();
+      else if (mode === "sync") { const b = $("sync-brief-btn"); if (b && !b.disabled) b.click(); }
+      else if (mode === "resolve") { const r = $("risk-alerts"); if (r) r.scrollIntoView({ behavior: "smooth", block: "center" }); }
+      else { const n = document.querySelector('nav [data-view="brief"]'); if (n) n.click(); }
+    });
+    new MutationObserver(refresh).observe(qa, { childList: true });
+    if (hint) new MutationObserver(refresh).observe(hint, { childList: true, characterData: true, subtree: true });
+    const ra = $("risk-alerts"); if (ra) new MutationObserver(refresh).observe(ra, { childList: true });
+    qa.addEventListener("input", refresh);
+    early.addEventListener("click", () => { const b = $("sync-brief-btn"); if (b && !b.disabled) b.click(); });
+    let chipFirst = false; /* a quick option tapped on a still-empty question jumps to the next one */
+    qa.addEventListener("click", (e) => {
+      const chip = e.target && e.target.closest ? e.target.closest(".quick-option") : null;
+      const t = chip && chip.closest(".question-card") ? chip.closest(".question-card").querySelector(".answer-box") : null;
+      chipFirst = !!t && !t.value.trim();
+    }, true);
+    qa.addEventListener("click", () => {
+      setTimeout(refresh, 0);
+      if (chipFirst) { chipFirst = false; setTimeout(() => { refresh(); goNext(); }, 450); }
+    });
+    qa.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && e.target.classList && e.target.classList.contains("answer-box")) { e.preventDefault(); refresh(); goNext(); }
+    });
+    if ("IntersectionObserver" in window) new IntersectionObserver((es) => { inView = es[0].isIntersecting; refresh(); }, { threshold: 0.05 }).observe(qsec);
+    refresh();
+  }
+
+
+  /* 7) Hovering a requirement card must not scroll the page. Only a click or Enter jumps to the evidence. */
+  const origScroll = Element.prototype.scrollIntoView;
+  if (typeof origScroll === "function") {
+    let allow = false;
+    const arm = () => { allow = true; setTimeout(() => { allow = false; }, 80); };
+    ["claims-list", "vague-terms-box"].forEach((id) => {
+      const el = $(id);
+      if (!el) return;
+      el.addEventListener("click", arm, true);
+      el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") arm(); }, true);
+    });
+    Element.prototype.scrollIntoView = function (o) {
+      if (this.classList && this.classList.contains("ev-hl") && !allow) return;
+      return origScroll.call(this, o);
+    };
+  }
+
 })();
 </script>
 </body>
